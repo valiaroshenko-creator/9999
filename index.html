@@ -1,0 +1,1926 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Анкета СОУТ — Центрика</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.47.0/tabler-icons.min.css">
+<!-- xlsx-js-style: форк SheetJS с поддержкой стилей (границы, шрифты, заливки) в Community-версии. Совместим по API с XLSX. -->
+<script src="https://cdn.jsdelivr.net/npm/xlsx-js-style@1.2.0/dist/xlsx.bundle.js"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; color: #1F2937; background: #F5F5F5; -webkit-font-smoothing: antialiased; }
+  a { color: #185FA5; }
+  button { font-family: inherit; cursor: pointer; }
+  input, select, textarea { font-family: inherit; color: #1F2937; }
+  input:focus, select:focus, textarea:focus { outline: 2px solid #2B82E0; outline-offset: 1px; }
+
+  .app { min-height: 100vh; display: flex; flex-direction: column; }
+
+  .topbar { display: flex; align-items: center; justify-content: space-between; padding: 14px 28px; background: #FFFFFF; border-bottom: 0.5px solid rgba(0,0,0,0.08); }
+  .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; }
+  .brand-text { font-weight: 700; font-size: 20px; letter-spacing: 0.04em; background: linear-gradient(90deg, #2B82E0 0%, #1AC2B5 55%, #2ACB6F 100%); -webkit-background-clip: text; background-clip: text; color: transparent; }
+  .topbar-right { display: flex; align-items: center; gap: 18px; font-size: 13px; color: #6B7280; }
+  .topbar-right .contact { display: none; }
+  @media (min-width: 720px) { .topbar-right .contact { display: inline; } }
+  .save-ind { display: flex; align-items: center; gap: 6px; }
+  .save-ind i { font-size: 14px; color: #2ACB6F; }
+  .save-ind.saving i { color: #F2D85A; }
+  .save-ind.offline i { color: #E24B4A; }
+
+  .progress-wrap { padding: 14px 28px; background: #FFFFFF; border-bottom: 0.5px solid rgba(0,0,0,0.06); }
+  .progress-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+  .progress-head .label { font-size: 12px; color: #6B7280; font-weight: 500; letter-spacing: 0.04em; }
+  .progress-head .estim { font-size: 12px; color: #6B7280; }
+  .progress-bar { display: flex; gap: 4px; }
+  .pb-seg { flex: 1; height: 4px; background: #E5E7EB; border-radius: 2px; transition: background .2s; }
+  .pb-seg.active { background: #2B82E0; }
+  .pb-seg.done { background: #2ACB6F; }
+
+  main.page { flex: 1; padding: 28px 28px 100px; max-width: 880px; width: 100%; margin: 0 auto; }
+  h1.page-title { font-size: 24px; font-weight: 500; margin: 0 0 6px; color: #1F2937; }
+  p.subtitle { font-size: 14px; color: #6B7280; margin: 0 0 22px; }
+  h2.section-title { font-size: 16px; font-weight: 500; margin: 0 0 12px; color: #1F2937; }
+
+  .hint-box { background: #EBF4FE; border: 0.5px solid #B5D4F4; border-radius: 8px; padding: 12px 16px; margin-bottom: 22px; display: flex; align-items: flex-start; gap: 10px; }
+  .hint-box i { font-size: 18px; color: #185FA5; flex-shrink: 0; margin-top: 1px; }
+  .hint-box .hint-text { font-size: 13px; color: #185FA5; line-height: 1.5; }
+
+  .warn-box { background: #FFF7E5; border: 0.5px solid #F2D85A; border-radius: 8px; padding: 12px 16px; margin-bottom: 16px; display: flex; align-items: flex-start; gap: 10px; }
+  .warn-box i { font-size: 18px; color: #8A6700; flex-shrink: 0; margin-top: 1px; }
+  .warn-box .warn-text { font-size: 13px; color: #8A6700; line-height: 1.5; }
+
+  .err-box { background: #FCEBEB; border: 0.5px solid #F7C1C1; border-radius: 8px; padding: 10px 14px; margin-bottom: 14px; font-size: 13px; color: #A32D2D; display: flex; align-items: flex-start; gap: 8px; }
+  .err-box i { color: #A32D2D; font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+
+  .grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 14px 20px; margin-bottom: 18px; }
+  .grid3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px 20px; margin-bottom: 18px; }
+  .full { grid-column: 1 / -1; }
+  @media (max-width: 640px) { .grid2, .grid3 { grid-template-columns: 1fr; } }
+
+  .field label { display: block; font-size: 13px; font-weight: 500; color: #1F2937; margin-bottom: 6px; }
+  .field input[type="text"], .field input[type="email"], .field input[type="tel"], .field input[type="number"], .field select, .field textarea {
+    width: 100%; padding: 9px 12px; font-size: 14px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 6px; background: #FFFFFF;
+  }
+  .field textarea { resize: vertical; min-height: 70px; }
+  .field input.has-error, .field select.has-error, .field textarea.has-error { border-color: #E24B4A; background: #FEF6F6; }
+  .field input.is-valid { border-color: #2ACB6F; }
+  .field .field-note { font-size: 11px; color: #6B7280; margin-top: 4px; display: inline-block; }
+  .field .field-note.error { color: #A32D2D; }
+  .field .field-note.success { color: #2ACB6F; }
+  .req { color: #E24B4A; }
+
+  .section { border-top: 0.5px solid rgba(0,0,0,0.06); padding-top: 18px; margin-top: 14px; margin-bottom: 18px; }
+
+  .radio-group { display: flex; gap: 8px; flex-wrap: wrap; }
+  .radio-group label { display: inline-flex; align-items: center; gap: 6px; padding: 7px 14px; border: 0.5px solid rgba(0,0,0,0.18); border-radius: 6px; font-size: 13px; cursor: pointer; background: #FFFFFF; }
+  .radio-group input { margin: 0; accent-color: #2B82E0; }
+  .radio-group label.checked { background: #EBF4FE; border-color: #2B82E0; color: #185FA5; }
+
+  .checkbox-row { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 12px; }
+  .checkbox-row input { margin-top: 3px; accent-color: #2B82E0; }
+  .checkbox-row label { font-size: 14px; cursor: pointer; color: #1F2937; }
+
+  .btn { display: inline-flex; align-items: center; gap: 6px; padding: 10px 18px; font-size: 14px; border-radius: 6px; border: none; }
+  .btn-primary { background: #2B82E0; color: #FFFFFF; font-weight: 500; }
+  .btn-primary:hover { background: #1F6FC4; }
+  .btn-primary:disabled { background: #B6D2F0; cursor: not-allowed; }
+  .btn-secondary { background: transparent; color: #1F2937; border: 0.5px solid rgba(0,0,0,0.18); }
+  .btn-secondary:hover { background: #F3F4F6; }
+  .btn-ghost { background: transparent; color: #185FA5; border: none; padding: 8px 12px; font-size: 13px; }
+  .btn-danger { background: transparent; color: #A32D2D; border: 0.5px solid #F7C1C1; }
+  .btn-danger:hover { background: #FCEBEB; }
+  .btn-sm { padding: 7px 12px; font-size: 13px; }
+
+  .footer-nav { position: fixed; left: 0; right: 0; bottom: 0; background: #FFFFFF; border-top: 0.5px solid rgba(0,0,0,0.08); padding: 14px 28px; display: flex; align-items: center; justify-content: space-between; gap: 12px; z-index: 100; }
+  .footer-nav .center { flex: 1; text-align: center; }
+
+  .start-card { background: #FFFFFF; border-radius: 12px; border: 0.5px solid rgba(0,0,0,0.08); padding: 36px 40px; max-width: 720px; margin: 28px auto 80px; }
+  .badge { display: inline-block; padding: 4px 12px; background: #EBF4FE; color: #185FA5; font-size: 12px; font-weight: 500; border-radius: 999px; margin-bottom: 14px; }
+  .checklist { background: #F9FAFB; border: 0.5px solid rgba(0,0,0,0.06); border-radius: 10px; padding: 16px 20px; margin-bottom: 22px; }
+  .checklist-title { font-size: 12px; color: #6B7280; text-transform: uppercase; letter-spacing: 0.06em; margin-bottom: 10px; }
+  .checklist ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 8px 24px; }
+  @media (max-width: 600px) { .checklist ul { grid-template-columns: 1fr; } }
+  .checklist li { font-size: 14px; color: #1F2937; display: flex; align-items: flex-start; gap: 8px; }
+  .checklist li i { color: #2ACB6F; font-size: 16px; flex-shrink: 0; margin-top: 2px; }
+
+  .feature-row { margin-top: 28px; padding-top: 18px; border-top: 0.5px solid rgba(0,0,0,0.06); display: flex; gap: 24px; flex-wrap: wrap; font-size: 12px; color: #6B7280; }
+  .feature-row .item { display: flex; align-items: center; gap: 6px; }
+  .feature-row i { font-size: 14px; }
+
+  .wp-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 16px; }
+  .wp-group { display: flex; flex-direction: column; gap: 8px; margin-bottom: 14px; }
+  .wp-group-header { display: flex; align-items: center; gap: 10px; font-size: 13px; font-weight: 500; color: #185FA5; padding: 6px 12px; background: #EBF4FE; border-radius: 6px; border-left: 3px solid #2B82E0; }
+  .wp-group-header .dept-name { flex: 1; }
+  .wp-group-header .dept-count { font-size: 12px; color: #6B7280; font-weight: 400; }
+  .wp-group-header.empty-dept { color: #8A6700; background: #FFF7E5; border-left-color: #F2D85A; }
+  .wp-card { background: #FFFFFF; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 8px; padding: 14px 16px; display: flex; align-items: center; gap: 14px; }
+  .wp-card .wp-num { width: 32px; height: 32px; background: #EBF4FE; color: #185FA5; border-radius: 50%; display: flex; align-items: center; justify-content: center; font-weight: 500; font-size: 13px; flex-shrink: 0; }
+  .wp-card .wp-info { flex: 1; min-width: 0; }
+  .wp-card .wp-title { font-size: 14px; font-weight: 500; color: #1F2937; margin-bottom: 2px; }
+  .wp-card .wp-meta { font-size: 12px; color: #6B7280; }
+  .wp-card .wp-actions { display: flex; gap: 4px; flex-shrink: 0; }
+  .wp-card .wp-actions button { background: transparent; border: 0.5px solid rgba(0,0,0,0.12); padding: 6px 8px; font-size: 12px; color: #4B5563; border-radius: 4px; display: inline-flex; align-items: center; gap: 4px; }
+  .wp-card .wp-actions button:hover { background: #F3F4F6; }
+  .wp-card .wp-actions button.danger { color: #A32D2D; }
+  .wp-card .wp-actions button.danger:hover { background: #FCEBEB; border-color: #F7C1C1; }
+  .wp-card.invalid { border-color: #F7C1C1; background: #FEF6F6; }
+
+  .empty-list { padding: 36px 20px; text-align: center; color: #6B7280; font-size: 14px; border: 1px dashed rgba(0,0,0,0.15); border-radius: 8px; margin-bottom: 16px; }
+  .empty-list i { display: block; font-size: 32px; margin-bottom: 8px; color: #9CA3AF; }
+
+  .wp-form { background: #FFFFFF; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 10px; padding: 22px 24px; margin-bottom: 18px; }
+  .wp-form h3 { font-size: 15px; font-weight: 500; margin: 14px 0 12px; color: #185FA5; }
+  .wp-form h3:first-child { margin-top: 0; }
+  .wp-form .form-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 18px; padding-bottom: 12px; border-bottom: 0.5px solid rgba(0,0,0,0.06); }
+  .wp-form .form-head h2 { font-size: 18px; font-weight: 500; margin: 0; }
+
+  .member-row { background: #FFFFFF; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 8px; padding: 14px 16px; margin-bottom: 10px; display: grid; grid-template-columns: 24px 1fr 1fr auto; gap: 12px; align-items: end; }
+  .member-row .mr-num { font-size: 14px; color: #6B7280; font-weight: 500; padding-bottom: 9px; }
+  .member-row .mr-remove { background: transparent; border: 0.5px solid #F7C1C1; color: #A32D2D; padding: 8px; border-radius: 6px; height: 38px; }
+  .member-row .mr-remove:hover { background: #FCEBEB; }
+  @media (max-width: 640px) { .member-row { grid-template-columns: 1fr; } .member-row .mr-num { padding-bottom: 0; } }
+
+  .commission-info { background: #F9FAFB; border-radius: 8px; padding: 12px 16px; margin-bottom: 14px; font-size: 13px; color: #4B5563; display: flex; align-items: center; gap: 10px; }
+  .commission-info.warn { background: #FFF7E5; color: #8A6700; }
+  .commission-info.ok { background: #E1F5EE; color: #0F6E56; }
+  .commission-info i { font-size: 18px; }
+
+  .review-section { background: #FFFFFF; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 10px; padding: 18px 22px; margin-bottom: 14px; }
+  .review-section .rs-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 12px; }
+  .review-section .rs-head h3 { font-size: 15px; font-weight: 500; margin: 0; color: #1F2937; }
+  .review-section .rs-head button { background: transparent; color: #185FA5; border: 0.5px solid rgba(0,0,0,0.12); padding: 5px 12px; font-size: 12px; border-radius: 4px; }
+  .review-table { width: 100%; font-size: 13px; border-collapse: collapse; }
+  .review-table td { padding: 5px 0; vertical-align: top; }
+  .review-table td:first-child { color: #6B7280; width: 45%; padding-right: 12px; }
+  .review-table td:last-child { color: #1F2937; }
+  .review-empty { color: #A32D2D; font-style: italic; font-size: 13px; }
+
+  .success-card { background: #FFFFFF; border-radius: 12px; padding: 48px 40px; text-align: center; max-width: 600px; margin: 40px auto 80px; border: 0.5px solid rgba(0,0,0,0.08); }
+  .success-icon { width: 72px; height: 72px; background: #E1F5EE; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; margin-bottom: 18px; }
+  .success-icon i { font-size: 36px; color: #2ACB6F; }
+  .success-card h1 { font-size: 24px; margin: 0 0 10px; font-weight: 500; }
+  .success-card p { font-size: 14px; color: #4B5563; margin: 0 0 22px; line-height: 1.6; }
+
+  .drawer-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.4); display: none; align-items: center; justify-content: center; z-index: 200; padding: 20px; }
+  .drawer-overlay.open { display: flex; }
+  .drawer { background: #FFFFFF; border-radius: 12px; padding: 28px; max-width: 520px; width: 100%; box-shadow: 0 12px 48px rgba(0,0,0,0.2); }
+  .drawer h2 { font-size: 18px; font-weight: 500; margin: 0 0 8px; }
+  .drawer p { font-size: 13px; color: #6B7280; margin: 0 0 16px; }
+  .link-box { background: #F3F4F6; border-radius: 6px; padding: 10px 12px; font-family: ui-monospace, "SF Mono", monospace; font-size: 12px; color: #1F2937; word-break: break-all; margin-bottom: 14px; border: 0.5px solid rgba(0,0,0,0.08); }
+  .drawer-actions { display: flex; gap: 8px; justify-content: flex-end; }
+
+  .mobile-warn { display: none; }
+  @media (max-width: 480px) {
+    .mobile-warn { display: block; background: #FFF7E5; color: #8A6700; padding: 8px 12px; font-size: 12px; text-align: center; border-bottom: 0.5px solid #F2D85A; }
+  }
+
+  .toast { position: fixed; bottom: 88px; left: 50%; transform: translateX(-50%); background: #1F2937; color: #FFFFFF; padding: 10px 18px; border-radius: 8px; font-size: 13px; z-index: 300; opacity: 0; transition: opacity .2s; pointer-events: none; }
+  .toast.show { opacity: 1; }
+
+  .sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+
+  .sub-list { display: flex; flex-direction: column; gap: 10px; margin-bottom: 10px; }
+  .sub-row { background: #FFFFFF; border: 0.5px solid rgba(0,0,0,0.12); border-radius: 8px; padding: 12px 14px; display: grid; gap: 10px 14px; align-items: end; }
+  .sub-row .sr-num { font-size: 12px; color: #6B7280; font-weight: 500; }
+  .sub-row .sr-remove { background: transparent; border: 0.5px solid #F7C1C1; color: #A32D2D; padding: 7px 9px; border-radius: 6px; height: 36px; align-self: center; }
+  .sub-row .sr-remove:hover { background: #FCEBEB; }
+  .sub-row .field input, .sub-row .field select { padding: 7px 10px; font-size: 13px; }
+  .sub-row .field label { font-size: 12px; }
+  .acc-row { grid-template-columns: 24px 220px auto; }
+  .veh-row { grid-template-columns: 24px 1fr 1fr 110px 130px 130px auto; }
+  @media (max-width: 760px) {
+    .acc-row, .veh-row { grid-template-columns: 1fr; }
+  }
+  .sub-empty { padding: 14px 16px; color: #6B7280; font-size: 13px; border: 1px dashed rgba(0,0,0,0.15); border-radius: 8px; margin-bottom: 10px; background: #FAFAFA; }
+
+  .inn-row { display: flex; gap: 8px; align-items: stretch; }
+  .inn-row .inn-wrap { flex: 1; position: relative; }
+  .inn-row .btn-find { background: #EBF4FE; color: #185FA5; border: 0.5px solid #B5D4F4; padding: 0 14px; font-size: 13px; font-weight: 500; border-radius: 6px; white-space: nowrap; display: inline-flex; align-items: center; gap: 6px; cursor: pointer; }
+  .inn-row .btn-find:hover:not(:disabled) { background: #DCEAFC; }
+  .inn-row .btn-find:disabled { opacity: 0.5; cursor: not-allowed; }
+  .spin { animation: rotate 1s linear infinite; display: inline-block; }
+  @keyframes rotate { 0% { transform: rotate(0deg); } 100% { transform: rotate(360deg); } }
+</style>
+</head>
+<body>
+<div class="app">
+  <div class="mobile-warn">Удобнее заполнять с планшета или компьютера</div>
+
+  <div class="topbar">
+    <a href="#" class="brand" onclick="event.preventDefault();">
+      <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true">
+        <rect x="6" y="4" width="14" height="22" fill="#F2D85A" opacity="0.55"/>
+        <rect x="10" y="8" width="14" height="22" fill="#1AC2B5" opacity="0.7"/>
+        <rect x="14" y="6" width="14" height="22" fill="#2B82E0" opacity="0.85"/>
+      </svg>
+      <span class="brand-text">CENTRIKA</span>
+    </a>
+    <div class="topbar-right">
+      <span class="contact"><i class="ti ti-phone" style="color:#2B82E0;font-size:14px;vertical-align:-2px;"></i> 8 (800) 505-72-15</span>
+      <span class="save-ind" id="saveInd"><i class="ti ti-device-floppy"></i><span id="saveText">Готово к заполнению</span></span>
+    </div>
+  </div>
+
+  <div class="progress-wrap" id="progressWrap" style="display:none;">
+    <div class="progress-head">
+      <span class="label" id="stepLabel">ШАГ 1 ИЗ 7</span>
+      <span class="estim" id="stepEstim">~ 5 минут</span>
+    </div>
+    <div class="progress-bar" id="progressBar"></div>
+  </div>
+
+  <main class="page" id="page"></main>
+</div>
+
+<div class="drawer-overlay" id="drawer">
+  <div class="drawer">
+    <h2>Ссылка для возврата к заполнению</h2>
+    <p>Сохраните эту ссылку — по ней вы или ваш коллега сможет открыть черновик и продолжить с того же места. Анкета хранится в браузере на этом устройстве.</p>
+    <div class="link-box" id="drawerLink"></div>
+    <div class="drawer-actions">
+      <button class="btn btn-secondary btn-sm" onclick="closeDrawer()">Закрыть</button>
+      <button class="btn btn-primary btn-sm" onclick="copyDrawerLink()"><i class="ti ti-copy"></i> Скопировать</button>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<datalist id="dl-positions"></datalist>
+<datalist id="dl-departments"></datalist>
+
+<script>
+'use strict';
+
+// =====================================================================
+// НАСТРОЙКА: автозаполнение реквизитов по ИНН (DaData)
+// Чтобы изменить ключ — отредактируйте строку ниже в любом текстовом
+// редакторе (на Mac не используйте TextEdit без режима Plain Text!).
+const DADATA_TOKEN = 'c90ba8ad1e3d7b59a952e7fa4736c9c1f836aba9';
+// =====================================================================
+
+// ============ CONSTANTS ============
+const SCHEDULES = ['5/2', '2/2', 'Сутки через трое', 'Сменный', 'Гибкий', 'Вахтовый', 'Иной'];
+const PREV_CLASSES = ['Не проводилось', '1', '2', '3.1', '3.2', '3.3', '3.4', '4'];
+const ACCIDENT_SEVERITIES = ['Легкий', 'Тяжелый', 'Смертельный'];
+
+const COMMON_POSITIONS = [
+  'Президент','Генеральный директор','Директор','Исполнительный директор',
+  'Заместитель директора','Заместитель генерального директора','Коммерческий директор',
+  'Технический директор','Финансовый директор','Директор по производству',
+  'Директор по развитию','Директор по логистике','Директор по качеству',
+  'Директор по безопасности','Директор магазина','Управляющий','Заведующий',
+  'Руководитель отдела','Начальник отдела','Начальник смены','Начальник участка',
+  'Начальник цеха','Бригадир','Старший смены','Мастер','Мастер участка','Старший мастер',
+  'Руководитель проекта','Менеджер проекта','Проджект-менеджер','Координатор',
+  'Главный бухгалтер','Заместитель главного бухгалтера','Старший бухгалтер','Бухгалтер',
+  'Бухгалтер-калькулятор','Бухгалтер по заработной плате','Бухгалтер-материалист',
+  'Аудитор','Внутренний аудитор','Финансовый менеджер','Финансовый аналитик',
+  'Казначей','Главный экономист','Экономист','Экономист по труду','Сметчик',
+  'Кассир','Контролёр-кассир','Инкассатор',
+  'Главный юрист','Юрист','Юрисконсульт','Помощник юриста','Адвокат','Нотариус',
+  'Корпоративный юрист','Патентный поверенный',
+  'Руководитель отдела кадров','Менеджер по персоналу','HR-специалист','HR-менеджер',
+  'Специалист по кадрам','Инспектор отдела кадров','Рекрутер','Старший рекрутер',
+  'Специалист по подбору персонала','Тренинг-менеджер','Специалист по обучению персонала',
+  'Специалист по охране труда','Инженер по охране труда','Руководитель службы охраны труда',
+  'Эколог','Инженер-эколог','Специалист по промышленной безопасности',
+  'Специалист по пожарной безопасности','Инженер по пожарной безопасности',
+  'Секретарь','Секретарь-референт','Офис-менеджер','Помощник руководителя',
+  'Личный помощник','Делопроизводитель','Архивариус','Администратор','Ассистент','Стажёр',
+  'Системный администратор','Программист','Программист 1С','IT-специалист',
+  'Frontend-разработчик','Backend-разработчик','Full-stack разработчик',
+  'Web-разработчик','Разработчик мобильных приложений','DevOps-инженер',
+  'Тестировщик','QA-инженер','Инженер технической поддержки','Сетевой инженер',
+  'Инженер по информационной безопасности','Аналитик данных','Data-инженер',
+  'Архитектор программного обеспечения','Менеджер IT-проектов','Технический писатель',
+  'Системный аналитик','Бизнес-аналитик','UX/UI-дизайнер',
+  'Директор по маркетингу','Маркетолог','Бренд-менеджер','Категорийный менеджер',
+  'Контент-менеджер','Копирайтер','Редактор','Главный редактор','Корректор','Журналист',
+  'SMM-менеджер','PR-менеджер','Event-менеджер','Координатор мероприятий',
+  'Таргетолог','SEO-специалист','Директолог',
+  'Дизайнер','Графический дизайнер','Веб-дизайнер','Иллюстратор',
+  'Фотограф','Видеограф','Видеомонтажёр','Аниматор',
+  'Руководитель отдела продаж','Старший менеджер по продажам','Менеджер по продажам',
+  'Менеджер по работе с клиентами','Менеджер по работе с ключевыми клиентами',
+  'Менеджер по B2B-продажам','Менеджер по работе с дилерами',
+  'Менеджер по работе с поставщиками','Региональный менеджер',
+  'Торговый представитель','Супервайзер','Мерчендайзер','Промоутер',
+  'Заведующий магазином','Заведующий секцией','Старший продавец',
+  'Продавец','Продавец-консультант','Продавец-кассир',
+  'Логист','Логист-диспетчер','Диспетчер','Диспетчер автотранспорта',
+  'Экспедитор','Водитель-экспедитор','Заведующий складом','Старший кладовщик',
+  'Кладовщик','Комплектовщик','Упаковщик','Грузчик','Стропальщик',
+  'Водитель легкового автомобиля','Водитель грузового автомобиля','Водитель автобуса',
+  'Водитель такси','Водитель эвакуатора','Водитель погрузчика',
+  'Машинист крана','Машинист экскаватора','Машинист бульдозера',
+  'Машинист тепловоза','Машинист электровоза','Помощник машиниста',
+  'Проводник пассажирского вагона',
+  'Главный инженер','Инженер','Инженер-конструктор','Инженер-технолог',
+  'Конструктор','Технолог','Энергетик','Главный энергетик','Главный механик',
+  'Слесарь','Слесарь-ремонтник','Слесарь-сантехник','Слесарь-электрик',
+  'Слесарь по ремонту автомобилей','Слесарь-инструментальщик',
+  'Слесарь механосборочных работ','Автомеханик','Автоэлектрик','Шиномонтажник',
+  'Электрик','Электромонтёр','Электромонтажник','Электрогазосварщик','Газорезчик',
+  'Сварщик','Токарь','Фрезеровщик','Шлифовщик','Прессовщик','Штамповщик',
+  'Литейщик','Кузнец','Полировщик','Гальваник',
+  'Сборщик','Сборщик мебели','Оператор станка','Машинист','Наладчик оборудования',
+  'Аппаратчик','Лаборант химического анализа',
+  'Закройщик','Швея','Портной','Обувщик',
+  'Пекарь','Кондитер','Технолог пищевого производства',
+  'Подсобный рабочий','Разнорабочий',
+  'Прораб','Производитель работ','Мастер строительных работ',
+  'Каменщик','Бетонщик','Арматурщик','Плотник','Столяр','Кровельщик',
+  'Маляр','Маляр-штукатур','Штукатур','Стекольщик','Облицовщик-плиточник',
+  'Монтажник','Монтажник стальных и железобетонных конструкций',
+  'Монтажник систем вентиляции','Электромонтажник по силовым сетям',
+  'Архитектор','Инженер-проектировщик',
+  'Агроном','Зоотехник','Ветеринар','Ветеринарный фельдшер',
+  'Тракторист','Тракторист-машинист','Комбайнёр','Механизатор',
+  'Доярка','Скотник','Птичник','Пчеловод','Садовник',
+  'Парикмахер','Парикмахер-стилист','Мастер маникюра','Мастер педикюра',
+  'Мастер по наращиванию ресниц','Косметолог','Массажист','Визажист','Бровист',
+  'Фитнес-инструктор','Тренер','Тренер по плаванию','Тренер тренажёрного зала',
+  'Инструктор по йоге','Спасатель','Гид','Экскурсовод',
+  'Хостес','Бортпроводник','Аниматор детский',
+  'Администратор салона красоты','Администратор отеля','Портье','Горничная',
+  'Шеф-повар','Су-шеф','Повар','Помощник повара','Кондитер','Пекарь-кондитер',
+  'Сушист','Пиццайоло','Бармен','Бариста','Официант','Хостес ресторана',
+  'Кухонный работник','Раздатчик пищи','Мойщик посуды','Кладовщик продуктов',
+  'Уборщик служебных помещений','Уборщик производственных помещений',
+  'Уборщик территории','Дворник','Рабочий по благоустройству',
+  'Рабочий по комплексному обслуживанию зданий','Гардеробщик','Лифтёр',
+  'Истопник','Кочегар',
+  'Начальник охраны','Старший охранник','Охранник','Сторож','Вахтер',
+  'Контролёр','Инспектор охраны','Оператор пульта охраны',
+  'Главный врач','Заведующий отделением','Врач','Терапевт','Педиатр','Хирург',
+  'Стоматолог','Зубной техник','Офтальмолог','Невролог','Кардиолог','Психиатр',
+  'Акушер-гинеколог','Рентгенолог','Анестезиолог-реаниматолог',
+  'Психолог','Логопед','Дефектолог','Реабилитолог',
+  'Старшая медицинская сестра','Медицинская сестра','Медицинская сестра процедурная',
+  'Медицинская сестра участковая','Медицинская сестра-анестезист',
+  'Фельдшер','Акушерка','Санитарка','Сиделка',
+  'Лаборант','Рентгенолаборант','Фармацевт','Провизор',
+  'Заведующий детским садом','Заведующий кафедрой','Декан','Профессор','Доцент',
+  'Преподаватель','Учитель','Учитель начальных классов','Воспитатель',
+  'Помощник воспитателя','Методист','Педагог дополнительного образования',
+  'Тренер-преподаватель','Научный сотрудник','Старший научный сотрудник',
+  'Заведующий лабораторией','Лаборант научного отдела',
+  'Артист','Музыкант','Дирижёр','Художник','Скульптор','Реставратор',
+  'Хранитель музея','Библиотекарь',
+  'Оператор колл-центра','Оператор контактного центра','Оператор ПК',
+  'Оператор ввода данных','Курьер','Курьер-пешеход','Кладовщик-учётчик',
+  'Оператор нефтяной скважины','Оператор газовой скважины','Бурильщик',
+  'Бурильщик капитального ремонта скважин','Помощник бурильщика','Машинист буровой установки',
+  'Геолог','Геофизик','Маркшейдер','Горный мастер','Горнорабочий','Проходчик','Шахтёр',
+  'Машинист подземных установок','Взрывник',
+  'Инженер-энергетик','Дежурный электромонтёр','Дежурный по подстанции','Релейщик',
+  'Электромонтёр по ремонту воздушных линий электропередачи',
+  'Электромонтёр по ремонту кабельных линий','Электромонтёр оперативно-выездной бригады',
+  'Электромонтёр по обслуживанию электрооборудования','Машинист котельной','Оператор котельной',
+  'Машинист турбины','Машинист энергоблока','Машинист насосных установок',
+  'Оператор очистных сооружений','Оператор товарный','Оператор технологической установки',
+  'Аппаратчик химводоочистки','Контролёр энергонадзора',
+  'Контролёр водопроводно-канализационного хозяйства','Мастер ЖКХ',
+  'Слесарь-сантехник ЖКХ','Машинист холодильных установок','Машинист компрессорных установок',
+  'Сталевар','Подручный сталевара','Разливщик стали','Плавильщик',
+  'Машинист крана металлургического производства','Прокатчик','Вальцовщик',
+  'Огнеупорщик','Травильщик','Чистильщик металла','Контролёр в производстве чёрных металлов',
+  'Лесоруб','Вальщик леса','Раскряжовщик','Тракторист на трелёвке леса','Лесник',
+  'Сортировщик древесины','Станочник деревообрабатывающего станка','Сборщик-клеевщик',
+  'Столяр-станочник','Шлифовщик по дереву',
+  'Ткач','Прядильщик','Вязальщик трикотажных изделий','Оператор ткацкого станка',
+  'Раскройщик','Гладильщик','Обувщик по ремонту обуви','Скорняк','Дубильщик кожи',
+  'Печатник плоской печати','Печатник флексографской печати','Переплётчик',
+  'Верстальщик','Препресс-специалист',
+  'Почтальон','Оператор почтовой связи','Сортировщик почтовых отправлений',
+  'Монтажник связи','Кабельщик-спайщик','Антенщик-мачтовик','Радиомонтажник',
+  'Телефонист','Оператор связи',
+  'Командир воздушного судна','Пилот','Второй пилот','Бортинженер',
+  'Авиадиспетчер','Авиатехник','Авиамеханик','Стюардесса',
+  'Дежурный по станции','Дежурный по парку','Стрелочник','Составитель поездов',
+  'Кондуктор','Билетный кассир','Начальник поезда','Осмотрщик вагонов',
+  'Слесарь по ремонту подвижного состава','Машинист метрополитена',
+  'Капитан судна','Старший помощник капитана','Штурман','Боцман',
+  'Моторист судовой','Машинист судовой','Матрос','Рыбак','Обработчик рыбы','Икорщик',
+  'Часовщик','Ювелир','Гравёр','Реставратор мебели','Реставратор одежды',
+  'Сапожник','Огранщик','Грумер','Барбер','Тату-мастер','Перманентный визажист',
+  'Менеджер по туризму','Турагент','Инструктор по туризму','Швейцар','Носильщик',
+  'Управляющий гостиницей',
+  'Кинолог','Зоотехник по кормлению','Тренер животных',
+  'Социальный педагог','Школьный психолог',
+  'Учитель русского языка и литературы','Учитель математики','Учитель английского языка',
+  'Учитель физической культуры','Учитель информатики','Школьный библиотекарь','Завуч',
+  'Врач общей практики','Эндокринолог','Уролог','Дерматолог','Онколог','Гастроэнтеролог',
+  'Ревматолог','Аллерголог-иммунолог','Травматолог-ортопед','Нейрохирург',
+  'Эпидемиолог','Инфекционист','Биолог-лаборант','Врач-лаборант','Дезинфектор',
+  'Финансовый контролёр','Кредитный специалист','Кредитный инспектор',
+  'Специалист по работе с просроченной задолженностью','Андеррайтер','Страховой агент',
+  'Страховой брокер','Риэлтор','Агент по недвижимости','Оценщик',
+  'Эксперт-оценщик','Кадастровый инженер','Геодезист','Землеустроитель',
+  'Государственный гражданский служащий','Специалист администрации','Главный специалист',
+  'Ревизор','Контролёр ОТК','Контролёр качества',
+  'Машинист асфальтоукладчика','Машинист катка','Машинист автогрейдера',
+  'Дорожный рабочий','Асфальтобетонщик','Изолировщик','Изолировщик труб',
+  'Гидроизолировщик','Жестянщик','Печник',
+  'Овощевод','Свиновод','Цветовод','Тепличник','Виноградарь',
+  'Хореограф','Аккомпаниатор','Балетмейстер','Спортсмен-инструктор',
+  'Машинист бумагоделательной машины','Аппаратчик-оператор',
+  'Машинист дробильно-погрузочной машины',
+  'Оператор автоматических и полуавтоматических линий',
+  'Машинист рефрижераторных установок','Бункеровщик','Дозировщик','Засыпщик',
+  'Машинист пресса','Резчик стекла','Стеклодув','Дробильщик','Размольщик','Кабельщик',
+  'Помощник водителя','Старший водитель','Тракторист сельскохозяйственного производства'
+];
+
+const COMMON_DEPARTMENTS = [
+  'Администрация','Бухгалтерия','Финансовый отдел','Юридический отдел',
+  'Отдел кадров','Отдел персонала','HR-отдел',
+  'Отдел продаж','Отдел маркетинга','Коммерческий отдел',
+  'Отдел закупок','Отдел логистики','Склад','Складское хозяйство',
+  'IT-отдел','Отдел информационных технологий','Техническая поддержка',
+  'Производственный отдел','Производство','Цех','Сборочный цех','Производственный участок',
+  'Транспортный отдел','Гараж','Автохозяйство',
+  'Отдел охраны труда','Служба охраны труда','Служба безопасности','Охрана',
+  'Хозяйственный отдел','АХО','Служба эксплуатации','Уборка',
+  'Учебный отдел','Учебно-методический отдел','Кухня','Столовая','Кафе','Магазин'
+];
+
+const STEPS = [
+  { title: 'Начало', estim: '1 мин' },
+  { title: 'Организация', estim: '~ 5 мин' },
+  { title: 'Комиссия', estim: '~ 3 мин' },
+  { title: 'Ответственный', estim: '~ 2 мин' },
+  { title: 'Рабочие места', estim: '~ 15 мин' },
+  { title: 'Проверка', estim: '~ 3 мин' },
+  { title: 'Готово', estim: '' }
+];
+
+// ============ STATE ============
+const STORAGE_KEY = 'centrika_sout_form_v1';
+
+function newWorkplace() {
+  return {
+    id: 'wp_' + Math.random().toString(36).slice(2, 10),
+    department: '', factualAddress: '', position: '',
+    rmType: 'D',
+    employeeFullName: '',
+    snils: '', gender: 'М', minor: 'Нет', disability: 'Нет',
+    shiftHours: '8', weekHours: '40', schedule: '5/2', scheduleOther: '',
+    prevClass: 'Не проводилось', prevRmNumber: '',
+    comp: {
+      extraPay: { on: false },
+      extraVacation: { on: false },
+      shortWeek: { on: false },
+      milk: { on: false },
+      earlyPension: { on: false },
+      medical: { on: false }
+    },
+    accidents: [],
+    equipment: '',
+    materials: '',
+    vehicles: []
+  };
+}
+
+function newAccident() {
+  return { severity: 'Легкий' };
+}
+
+function newVehicle() {
+  return { make: '', plate: '', year: '', maxWeight: '', emptyWeight: '' };
+}
+
+function freshState() {
+  return {
+    step: 0, consent: false,
+    draftId: 'd_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36),
+    createdAt: new Date().toISOString(), updatedAt: new Date().toISOString(),
+    organization: {
+      fullName: '', inn: '', kpp: '', ogrn: '', okpo: '', okogu: '',
+      okved: '', oktmo: '', legalAddress: '',
+      directorFullName: '', directorPosition: '', email: ''
+    },
+    commission: {
+      chairman: { fullName: '', position: '' },
+      members: [{ fullName: '', position: '' }, { fullName: '', position: '' }]
+    },
+    responsible: { fullName: '', position: '', phone: '', email: '', sameAsCommissionId: '' },
+    workplaces: [],
+    editingWpId: null
+  };
+}
+
+let state = loadState() || freshState();
+
+function loadState() {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return null;
+    const s = JSON.parse(raw);
+    if (Array.isArray(s.workplaces)) s.workplaces.forEach(migrateWorkplace);
+    // Удалили шаг "Декларация" (был №5). Старые черновики могли сохранить step=5/6/7;
+    // используем наличие s.declaration как маркер старого формата — мигрируем единожды.
+    if (s.declaration) {
+      if (typeof s.step === 'number' && s.step >= 6) s.step--;
+      if (s.step === 5) s.step = 5; // был на декларации — покажем проверку
+      delete s.declaration;
+    }
+    if (typeof s.step === 'number' && s.step > 6) s.step = 6;
+    return s;
+  } catch (e) { return null; }
+}
+
+// Совместимость со старыми черновиками: убираем удалённые поля и
+// перекладываем данные в новую структуру
+function migrateWorkplace(w) {
+  if (!w || typeof w !== 'object') return;
+  // удалённые поля
+  delete w.rmKind;
+  delete w.prevYear;
+  // тип РМ: 'F' (Формальное) больше не используется — мигрируем в 'V' (Вакансия)
+  if (w.rmType === 'F') w.rmType = 'V';
+  if (w.rmType !== 'D' && w.rmType !== 'V') w.rmType = 'D';
+  // компенсации: убираем basis-поля, оставляем только { on }
+  if (w.comp && typeof w.comp === 'object') {
+    Object.keys(w.comp).forEach(k => {
+      if (w.comp[k] && typeof w.comp[k] === 'object') {
+        w.comp[k] = { on: !!w.comp[k].on };
+      }
+    });
+  } else {
+    w.comp = {};
+  }
+  // медосмотры теперь чекбокс внутри comp
+  if (!w.comp.medical) {
+    w.comp.medical = { on: w.medical === 'Проводятся' };
+  }
+  delete w.medical;
+  delete w.medicalPeriod;
+  // несчастные случаи: старый формат (строка + описание) -> массив объектов { severity }
+  if (!Array.isArray(w.accidents)) {
+    if (w.accidents === 'Были') {
+      w.accidents = [{ severity: 'Легкий' }];
+    } else {
+      w.accidents = [];
+    }
+  } else {
+    // нормализуем элементы: убираем описание, нормализуем severity к новым значениям
+    w.accidents = w.accidents.map(a => {
+      let sev = (a && a.severity) ? String(a.severity) : 'Легкий';
+      // старое значение 'нет' (если затесалось) -> отфильтруем
+      if (sev.toLowerCase() === 'нет') return null;
+      // приводим к капитализации
+      const low = sev.toLowerCase();
+      if (low === 'легкий') sev = 'Легкий';
+      else if (low === 'тяжелый') sev = 'Тяжелый';
+      else if (low === 'смертельный') sev = 'Смертельный';
+      return { severity: sev };
+    }).filter(Boolean);
+  }
+  delete w.accidentsDescription;
+  // оборудование/материалы/транспорт
+  if (typeof w.equipment !== 'string') w.equipment = '';
+  if (typeof w.materials !== 'string') w.materials = '';
+  if (!Array.isArray(w.vehicles)) w.vehicles = [];
+  // ФИО сотрудника (новое поле)
+  if (typeof w.employeeFullName !== 'string') w.employeeFullName = '';
+  // дозаполняем недостающие чекбоксы компенсаций
+  ['extraPay','extraVacation','shortWeek','milk','earlyPension','medical'].forEach(k => {
+    if (!w.comp[k]) w.comp[k] = { on: false };
+  });
+}
+
+function saveState() {
+  state.updatedAt = new Date().toISOString();
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+    setSaveInd('saved');
+  } catch (e) { setSaveInd('offline'); }
+}
+
+let _saveTimer = null;
+function scheduleSave() {
+  setSaveInd('saving');
+  clearTimeout(_saveTimer);
+  _saveTimer = setTimeout(saveState, 600);
+}
+
+function setSaveInd(mode) {
+  const el = document.getElementById('saveInd');
+  const txt = document.getElementById('saveText');
+  if (!el || !txt) return;
+  el.classList.remove('saving', 'offline');
+  if (mode === 'saving') { el.classList.add('saving'); txt.textContent = 'Сохранение…'; }
+  else if (mode === 'saved') {
+    const t = new Date();
+    const hh = String(t.getHours()).padStart(2,'0');
+    const mm = String(t.getMinutes()).padStart(2,'0');
+    txt.textContent = 'Сохранено в ' + hh + ':' + mm;
+  } else if (mode === 'offline') { el.classList.add('offline'); txt.textContent = 'Ошибка сохранения'; }
+  else { txt.textContent = mode; }
+}
+
+// ============ VALIDATORS ============
+function validateInn(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length === 10) {
+    const w = [2,4,10,3,5,9,4,6,8];
+    let s = 0; for (let i=0;i<9;i++) s += +d[i] * w[i];
+    return ((s % 11) % 10) === +d[9];
+  }
+  if (d.length === 12) {
+    const w1=[7,2,4,10,3,5,9,4,6,8];
+    const w2=[3,7,2,4,10,3,5,9,4,6,8];
+    let s1=0; for (let i=0;i<10;i++) s1 += +d[i] * w1[i];
+    let s2=0; for (let i=0;i<11;i++) s2 += +d[i] * w2[i];
+    return ((s1 % 11) % 10) === +d[10] && ((s2 % 11) % 10) === +d[11];
+  }
+  return false;
+}
+function validateOgrn(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length === 13) { const n = Number(d.substring(0, 12)); return (n % 11) % 10 === +d[12]; }
+  if (d.length === 15) { const n = BigInt(d.substring(0, 14)); return Number(n % 13n) % 10 === +d[14]; }
+  return false;
+}
+function validateSnils(v) {
+  const d = String(v || '').replace(/\D/g, '');
+  if (d.length !== 11) return false;
+  let s = 0; for (let i=0;i<9;i++) s += +d[i] * (9 - i);
+  let check = s < 100 ? s : (s === 100 || s === 101 ? 0 : (s % 101 === 100 ? 0 : s % 101));
+  return check === Number(d.slice(9));
+}
+function validateEmail(v) { return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(String(v || '').trim()); }
+function validateKpp(v) { return /^\d{9}$/.test(String(v || '').replace(/\s/g, '')); }
+function validateOkpo(v) { const d = String(v || '').replace(/\D/g, ''); return d.length === 8 || d.length === 10; }
+function validateOktmo(v) { const d = String(v || '').replace(/\D/g, ''); return d.length === 8 || d.length === 11; }
+function validateOkved(v) { return /^\d{2}(\.\d{1,2}){1,2}$/.test(String(v || '').trim()); }
+// Российский мобильный/городской: должен нормализоваться к +7 + 10 цифр.
+// Принимаем ввод с префиксом 7, 8 или +7 — но в любом случае хранение и валидация
+// требуют ровно 10 цифр после удаления префикса.
+function validatePhone(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (!d) return false;
+  // Допустимы префиксы 7 и 8 (бытовая запись). Иной первый символ при 11 цифрах — отказ.
+  if (d.length === 11) {
+    if (d[0] !== '7' && d[0] !== '8') return false;
+    d = d.slice(1);
+  }
+  if (d.length !== 10) return false;
+  // Мобильные начинаются с 9; городские — 3,4,8 и т.п. Жёстко не ограничиваем,
+  // но первая цифра 0/1 — точно ошибка.
+  if (d[0] === '0' || d[0] === '1') return false;
+  return true;
+}
+function validateFio(v) {
+  const t = String(v || '').trim();
+  if (t.length < 5) return false;
+  return t.split(/\s+/).length >= 2;
+}
+
+function formatSnils(v) {
+  const d = String(v || '').replace(/\D/g, '').slice(0, 11);
+  if (d.length <= 3) return d;
+  if (d.length <= 6) return d.slice(0,3) + '-' + d.slice(3);
+  if (d.length <= 9) return d.slice(0,3) + '-' + d.slice(3,6) + '-' + d.slice(6);
+  return d.slice(0,3) + '-' + d.slice(3,6) + '-' + d.slice(6,9) + ' ' + d.slice(9);
+}
+
+function formatPhone(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (d.length === 11 && (d[0] === '7' || d[0] === '8')) d = d.slice(1);
+  d = d.slice(0, 10);
+  if (!d) return '';
+  let r = '+7';
+  if (d.length > 0) r += ' (' + d.slice(0, Math.min(3, d.length));
+  if (d.length >= 3) r += ')';
+  if (d.length > 3) r += ' ' + d.slice(3, Math.min(6, d.length));
+  if (d.length > 6) r += '-' + d.slice(6, Math.min(8, d.length));
+  if (d.length > 8) r += '-' + d.slice(8, 10);
+  return r;
+}
+
+// ============ DADATA LOOKUP ============
+async function dadataFindByInn(inn) {
+  if (!DADATA_TOKEN) throw new Error('NO_TOKEN');
+  const resp = await fetch('https://suggestions.dadata.ru/suggestions/api/4_1/rs/findById/party', {
+    method: 'POST', mode: 'cors',
+    headers: {
+      'Authorization': 'Token ' + DADATA_TOKEN,
+      'Content-Type': 'application/json',
+      'Accept': 'application/json'
+    },
+    body: JSON.stringify({ query: String(inn), count: 1 })
+  });
+  if (!resp.ok) throw new Error('HTTP_' + resp.status);
+  const json = await resp.json();
+  if (!json.suggestions || json.suggestions.length === 0) throw new Error('NOT_FOUND');
+  return json.suggestions[0];
+}
+
+let dadataInFlight = false;
+async function lookupInn() {
+  const o = state.organization;
+  if (!validateInn(o.inn)) { toast('Сначала введите корректный ИНН'); return; }
+  if (!DADATA_TOKEN) { showDadataSetupHelp(); return; }
+  if (dadataInFlight) return;
+
+  dadataInFlight = true;
+  const btn = document.getElementById('innLookupBtn');
+  const orig = btn ? btn.innerHTML : '';
+  if (btn) { btn.disabled = true; btn.innerHTML = '<i class="ti ti-loader-2 spin"></i> Загружаю…'; }
+
+  try {
+    const result = await dadataFindByInn(o.inn);
+    const d = result.data || {};
+    const fill = (k, v) => { if (v && !o[k]) o[k] = v; };
+    fill('fullName', d.name && (d.name.full_with_opf || d.name.full || d.name.short_with_opf));
+    fill('kpp', d.kpp);
+    fill('ogrn', d.ogrn);
+    fill('okpo', d.okpo);
+    fill('okogu', d.okogu);
+    fill('okved', d.okved);
+    fill('oktmo', d.oktmo);
+    if (d.address && (d.address.unrestricted_value || d.address.value)) {
+      if (!o.legalAddress) o.legalAddress = d.address.unrestricted_value || d.address.value;
+    }
+    if (d.management) {
+      fill('directorFullName', d.management.name);
+      fill('directorPosition', d.management.post);
+    }
+    saveState(); render();
+    toast('Реквизиты загружены — проверьте и поправьте при необходимости');
+  } catch (e) {
+    let msg = 'Не удалось получить данные';
+    if (e.message === 'NOT_FOUND') msg = 'По этому ИНН ничего не найдено — заполните вручную';
+    else if (e.message === 'NO_TOKEN') { showDadataSetupHelp(); return; }
+    else if (e.message === 'HTTP_403') msg = 'Ошибка ключа DaData — обратитесь к администратору сервиса';
+    else if (e.message === 'HTTP_429') msg = 'Превышен дневной лимит запросов — заполните вручную';
+    else if (e.message && e.message.startsWith('HTTP_')) msg = 'Сервис DaData временно недоступен';
+    toast(msg);
+  } finally {
+    dadataInFlight = false;
+    if (btn) { btn.disabled = false; btn.innerHTML = orig; }
+  }
+}
+
+function showDadataSetupHelp() {
+  toast('Автозаполнение пока не подключено — заполните поля вручную');
+}
+
+// ============ TOAST ============
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+// ============ DRAWER ============
+function openDrawer() {
+  const url = window.location.origin + window.location.pathname + '?d=' + encodeURIComponent(state.draftId);
+  document.getElementById('drawerLink').textContent = url;
+  document.getElementById('drawer').classList.add('open');
+}
+function closeDrawer() { document.getElementById('drawer').classList.remove('open'); }
+function copyDrawerLink() {
+  const url = document.getElementById('drawerLink').textContent;
+  if (navigator.clipboard) {
+    navigator.clipboard.writeText(url).then(() => toast('Ссылка скопирована'));
+  } else {
+    const ta = document.createElement('textarea'); ta.value = url; document.body.appendChild(ta); ta.select(); document.execCommand('copy'); document.body.removeChild(ta);
+    toast('Ссылка скопирована');
+  }
+}
+
+// ============ NAVIGATION ============
+function goto(step) { state.step = step; saveState(); render(); window.scrollTo({ top: 0, behavior: 'smooth' }); }
+function next() {
+  const errs = validateStep(state.step);
+  if (errs.length) { toast(errs[0]); render(); return; }
+  goto(state.step + 1);
+}
+function prev() { if (state.step > 0) goto(state.step - 1); }
+
+// ============ STEP VALIDATION ============
+function validateStep(s) {
+  const errs = [];
+  if (s === 0) {
+    if (!state.consent) errs.push('Подтвердите согласие на обработку персональных данных');
+  } else if (s === 1) {
+    const o = state.organization;
+    if (!o.fullName.trim()) errs.push('Укажите полное наименование организации');
+    if (!validateInn(o.inn)) errs.push('Проверьте ИНН (10 или 12 цифр)');
+    if (o.inn.replace(/\D/g,'').length === 10 && !validateKpp(o.kpp)) errs.push('Для юр. лица обязателен КПП (9 цифр)');
+    if (!validateOgrn(o.ogrn)) errs.push('Проверьте ОГРН (13 или 15 цифр)');
+    if (!validateOkpo(o.okpo)) errs.push('Проверьте ОКПО (8 или 10 цифр)');
+    if (!validateOkved(o.okved)) errs.push('Проверьте ОКВЭД (формат NN.NN или NN.NN.NN)');
+    if (!validateOktmo(o.oktmo)) errs.push('Проверьте ОКТМО (8 или 11 цифр)');
+    if (!o.legalAddress.trim()) errs.push('Укажите юридический адрес');
+    if (!validateFio(o.directorFullName)) errs.push('Укажите ФИО руководителя');
+    if (!o.directorPosition.trim()) errs.push('Укажите должность руководителя');
+    if (!validateEmail(o.email)) errs.push('Укажите корректный email');
+  } else if (s === 2) {
+    const c = state.commission;
+    if (!validateFio(c.chairman.fullName)) errs.push('Укажите ФИО председателя комиссии');
+    if (!c.chairman.position.trim()) errs.push('Укажите должность председателя');
+    c.members.forEach((m, i) => {
+      if (!validateFio(m.fullName)) errs.push('Член комиссии №' + (i+2) + ': укажите ФИО');
+      if (!m.position.trim()) errs.push('Член комиссии №' + (i+2) + ': укажите должность');
+    });
+    const total = 1 + c.members.length;
+    if (total < 3) errs.push('В комиссии должно быть минимум 3 человека');
+    if (total % 2 === 0) errs.push('Количество членов комиссии (вместе с председателем) должно быть нечётным');
+  } else if (s === 3) {
+    const r = state.responsible;
+    if (!validateFio(r.fullName)) errs.push('Укажите ФИО ответственного');
+    if (!r.position.trim()) errs.push('Укажите должность ответственного');
+    if (!validatePhone(r.phone)) errs.push('Укажите корректный мобильный телефон');
+    if (!validateEmail(r.email)) errs.push('Укажите корректный email ответственного');
+  } else if (s === 4) {
+    if (state.workplaces.length === 0) errs.push('Добавьте хотя бы одно рабочее место');
+    const invalid = state.workplaces.filter(w => wpErrors(w).length > 0);
+    if (invalid.length) errs.push('Заполните данные рабочих мест, отмеченных красным (' + invalid.length + ' шт.)');
+  }
+  return errs;
+}
+
+function wpErrors(w) {
+  const errs = [];
+  if (!w.department.trim()) errs.push('подразделение');
+  if (!w.factualAddress.trim()) errs.push('фактический адрес');
+  if (!w.position.trim()) errs.push('должность');
+  if (w.rmType === 'D' && !validateFio(w.employeeFullName)) errs.push('ФИО сотрудника');
+  if (!validateSnils(w.snils)) errs.push('СНИЛС');
+  if (!w.shiftHours || +w.shiftHours <= 0) errs.push('часы смены');
+  if (!w.weekHours || +w.weekHours <= 0) errs.push('часы в неделю');
+  if (Array.isArray(w.vehicles)) {
+    w.vehicles.forEach((v, i) => {
+      if (!String(v.make || '').trim() || !String(v.year || '').trim()) {
+        errs.push('ТС №' + (i+1) + ': марка и год выпуска');
+      }
+    });
+  }
+  return errs;
+}
+
+function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+
+function renderProgress() {
+  const wrap = document.getElementById('progressWrap');
+  if (state.step === 0 || state.step >= STEPS.length - 1) { wrap.style.display = 'none'; return; }
+  wrap.style.display = '';
+  document.getElementById('stepLabel').textContent = 'ШАГ ' + state.step + ' ИЗ ' + (STEPS.length - 2);
+  document.getElementById('stepEstim').textContent = STEPS[state.step].estim;
+  const bar = document.getElementById('progressBar');
+  bar.innerHTML = '';
+  for (let i = 1; i <= STEPS.length - 2; i++) {
+    const seg = document.createElement('div');
+    seg.className = 'pb-seg' + (i < state.step ? ' done' : (i === state.step ? ' active' : ''));
+    bar.appendChild(seg);
+  }
+}
+
+function footerNav(opts) {
+  opts = opts || {};
+  const showBack = opts.showBack !== false;
+  const showSave = opts.showSave !== false;
+  const nextLabel = opts.nextLabel || 'Далее';
+  const nextIcon = opts.nextIcon || 'ti-arrow-right';
+  const nextAction = opts.nextAction || 'next()';
+  const showNext = opts.showNext !== false;
+  return '<div class="footer-nav">' +
+    (showBack ? '<button class="btn btn-secondary" onclick="prev()"><i class="ti ti-arrow-left"></i> Назад</button>' : '<span></span>') +
+    '<div class="center">' + (showSave ? '<button class="btn btn-ghost" onclick="openDrawer()"><i class="ti ti-link" style="font-size:14px;"></i> Сохранить и продолжить позже</button>' : '') + '</div>' +
+    (showNext ? '<button class="btn btn-primary" onclick="' + nextAction + '">' + nextLabel + ' <i class="ti ' + nextIcon + '"></i></button>' : '<span></span>') +
+    '</div>';
+}
+
+// ============ AUTOCOMPLETE DATALISTS ============
+function updateDatalists() {
+  const positions = new Set(COMMON_POSITIONS);
+  const depts = new Set(COMMON_DEPARTMENTS);
+  const addIf = (set, v) => { const t = String(v || '').trim(); if (t) set.add(t); };
+  addIf(positions, state.organization.directorPosition);
+  addIf(positions, state.commission.chairman.position);
+  state.commission.members.forEach(m => addIf(positions, m.position));
+  addIf(positions, state.responsible.position);
+  state.workplaces.forEach(w => {
+    addIf(positions, w.position);
+    addIf(depts, w.department);
+  });
+  const fill = (id, set) => {
+    const dl = document.getElementById(id);
+    if (!dl) return;
+    const arr = Array.from(set).sort((a, b) => a.localeCompare(b, 'ru'));
+    dl.innerHTML = arr.map(v => '<option value="' + esc(v) + '"></option>').join('');
+  };
+  fill('dl-positions', positions);
+  fill('dl-departments', depts);
+}
+
+// ============ RENDER STEPS ============
+function render() {
+  renderProgress();
+  updateDatalists();
+  const page = document.getElementById('page');
+  switch (state.step) {
+    case 0: page.innerHTML = renderStep0(); break;
+    case 1: page.innerHTML = renderStep1(); break;
+    case 2: page.innerHTML = renderStep2(); break;
+    case 3: page.innerHTML = renderStep3(); break;
+    case 4: page.innerHTML = renderStep4(); break;
+    case 5: page.innerHTML = renderStep5(); break;
+    case 6: page.innerHTML = renderStep6(); break;
+    default: page.innerHTML = renderStep0();
+  }
+  attachInputs();
+}
+
+function renderStep0() {
+  return '<div class="start-card">' +
+    '<span class="badge">Онлайн-анкета</span>' +
+    '<h1 class="page-title">Анкета для проведения специальной оценки условий труда</h1>' +
+    '<p class="subtitle">Заполните данные о вашей организации и рабочих местах в удобной пошаговой форме. Заполнение займёт примерно <b>30 минут</b>. Прогресс автоматически сохраняется — можно прерваться и продолжить позже.</p>' +
+    '<div class="checklist">' +
+      '<div class="checklist-title">Что подготовить</div>' +
+      '<ul>' +
+        '<li><i class="ti ti-check"></i>ИНН и ОГРН организации</li>' +
+        '<li><i class="ti ti-check"></i>Штатное расписание</li>' +
+        '<li><i class="ti ti-check"></i>СНИЛС сотрудников по позициям</li>' +
+        '<li><i class="ti ti-check"></i>Данные о прошлой СОУТ / АРМ</li>' +
+        '<li><i class="ti ti-check"></i>Состав комиссии (ФИО, должности)</li>' +
+        '<li><i class="ti ti-check"></i>Email для уведомлений</li>' +
+      '</ul>' +
+    '</div>' +
+    '<div class="checkbox-row" style="margin-bottom:20px;">' +
+      '<input type="checkbox" id="consent" ' + (state.consent ? 'checked' : '') + ' data-bind="consent" />' +
+      '<label for="consent">Я согласен на обработку персональных данных в соответствии с <a href="https://centrika.ru/privacy-policy/" target="_blank" rel="noopener">политикой конфиденциальности</a></label>' +
+    '</div>' +
+    '<div style="display:flex; gap:14px; align-items:center; flex-wrap:wrap;">' +
+      '<button class="btn btn-primary" onclick="next()">Начать заполнение <i class="ti ti-arrow-right"></i></button>' +
+      '<button class="btn btn-ghost" onclick="if(confirm(\'Это начнёт заполнение с самого начала и сотрёт текущий черновик. Продолжить?\')){ resetState(); }">Начать заново</button>' +
+    '</div>' +
+    '<div class="feature-row">' +
+      '<div class="item"><i class="ti ti-shield-check" style="color:#2ACB6F;"></i> Защищённое соединение</div>' +
+      '<div class="item"><i class="ti ti-device-floppy" style="color:#2B82E0;"></i> Автосохранение</div>' +
+      '<div class="item"><i class="ti ti-clock" style="color:#1AC2B5;"></i> ~ 30 минут</div>' +
+    '</div>' +
+  '</div>';
+}
+
+function resetState() { state = freshState(); saveState(); render(); }
+
+function renderStep1() {
+  const o = state.organization;
+  const innValid = validateInn(o.inn);
+  const ogrnValid = validateOgrn(o.ogrn);
+  const okpoValid = validateOkpo(o.okpo);
+  const oktmoValid = validateOktmo(o.oktmo);
+  const okvedValid = validateOkved(o.okved);
+  const kppValid = validateKpp(o.kpp);
+  const emailValid = validateEmail(o.email);
+
+  const hint = DADATA_TOKEN
+    ? '<div class="hint-box"><i class="ti ti-bolt"></i><span class="hint-text">Введите ИНН и нажмите <b>«Заполнить по ИНН»</b> — подгрузим название, ОГРН, ОКПО, юр. адрес и руководителя из открытых данных. Все поля можно поправить вручную.</span></div>'
+    : '<div class="hint-box"><i class="ti ti-info-circle"></i><span class="hint-text">Поля помечены <span class="req">*</span> — обязательные. Все данные сохраняются автоматически в этом браузере.</span></div>';
+
+  return '' +
+    '<h1 class="page-title">Данные об организации</h1>' +
+    '<p class="subtitle">' + (DADATA_TOKEN ? 'Введите ИНН — большинство полей заполнится автоматически' : 'Введите реквизиты — мы проверим контрольные суммы в реальном времени') + '</p>' +
+    hint +
+    '<div class="grid2">' +
+      // Ряд 1: ИНН (с кнопкой автозаполнения) | ОКПО
+      '<div class="field">' +
+        '<label>ИНН <span class="req">*</span></label>' +
+        '<div class="inn-row">' +
+          '<div class="inn-wrap">' +
+            '<input type="text" data-bind="organization.inn" value="' + esc(o.inn) + '" placeholder="10 или 12 цифр" maxlength="12" class="' + (o.inn ? (innValid ? 'is-valid' : 'has-error') : '') + '" />' +
+          '</div>' +
+          '<button type="button" id="innLookupBtn" class="btn-find" onclick="lookupInn()" ' + (innValid ? '' : 'disabled') + ' title="' + (DADATA_TOKEN ? 'Загрузить данные из ФНС' : 'Подключите DaData в настройках, чтобы включить автозаполнение') + '"><i class="ti ti-search"></i> Заполнить по ИНН</button>' +
+        '</div>' +
+        (o.inn ? (innValid ? '<span class="field-note success"><i class="ti ti-circle-check" style="font-size:13px;vertical-align:-2px;"></i> Контрольная сумма корректна</span>' : '<span class="field-note error">Неверная контрольная сумма</span>') : '') +
+      '</div>' +
+      '<div class="field">' +
+        '<label>ОКПО <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.okpo" value="' + esc(o.okpo) + '" placeholder="8 или 10 цифр" maxlength="10" class="' + (o.okpo ? (okpoValid ? 'is-valid' : 'has-error') : '') + '" />' +
+      '</div>' +
+      // Ряд 2: ОКОГУ | ОКВЭД
+      '<div class="field">' +
+        '<label>ОКОГУ</label>' +
+        '<input type="text" data-bind="organization.okogu" value="' + esc(o.okogu) + '" placeholder="Если знаете" />' +
+      '</div>' +
+      '<div class="field">' +
+        '<label>ОКВЭД (основной) <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.okved" value="' + esc(o.okved) + '" placeholder="Например: 85.42.9" class="' + (o.okved ? (okvedValid ? 'is-valid' : 'has-error') : '') + '" />' +
+      '</div>' +
+      // Ряд 3: ОКТМО | КПП
+      '<div class="field">' +
+        '<label>ОКТМО <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.oktmo" value="' + esc(o.oktmo) + '" placeholder="8 или 11 цифр" maxlength="11" class="' + (o.oktmo ? (oktmoValid ? 'is-valid' : 'has-error') : '') + '" />' +
+      '</div>' +
+      '<div class="field">' +
+        '<label>КПП ' + (o.inn.replace(/\D/g,'').length === 10 ? '<span class="req">*</span>' : '<span style="font-size:11px;color:#6B7280;font-weight:400;">(для ИП — не нужен)</span>') + '</label>' +
+        '<input type="text" data-bind="organization.kpp" value="' + esc(o.kpp) + '" placeholder="9 цифр" maxlength="9" class="' + (o.kpp ? (kppValid ? 'is-valid' : 'has-error') : '') + '" />' +
+      '</div>' +
+      // Ряд 4: ОГРН (отдельно, занимает половину)
+      '<div class="field">' +
+        '<label>ОГРН / ОГРНИП <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.ogrn" value="' + esc(o.ogrn) + '" placeholder="13 или 15 цифр" maxlength="15" class="' + (o.ogrn ? (ogrnValid ? 'is-valid' : 'has-error') : '') + '" />' +
+        (o.ogrn && !ogrnValid ? '<span class="field-note error">Неверная контрольная сумма</span>' : '') +
+      '</div>' +
+      '<div></div>' + // пустая ячейка чтобы ОГРН остался в первой колонке грида
+      // Ряд 5: Полное наименование (на всю ширину)
+      '<div class="field full">' +
+        '<label>Полное наименование организации (с расшифровкой) <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.fullName" value="' + esc(o.fullName) + '" placeholder=\'Например: Общество с ограниченной ответственностью "Ромашка"\' />' +
+      '</div>' +
+      // Ряд 6: Юридический адрес (на всю ширину)
+      '<div class="field full">' +
+        '<label>Юридический адрес (с индексом) <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.legalAddress" value="' + esc(o.legalAddress) + '" placeholder="Например: 350033, г. Краснодар, ул. Ставропольская, д. 41" />' +
+      '</div>' +
+    '</div>' +
+    '<div class="section">' +
+      '<h2 class="section-title">Руководитель организации</h2>' +
+      '<div class="grid2">' +
+        '<div class="field">' +
+          '<label>ФИО <span class="req">*</span></label>' +
+          '<input type="text" data-bind="organization.directorFullName" value="' + esc(o.directorFullName) + '" placeholder="Иванов Иван Иванович" />' +
+        '</div>' +
+        '<div class="field">' +
+          '<label>Должность <span class="req">*</span></label>' +
+          '<input type="text" data-bind="organization.directorPosition" value="' + esc(o.directorPosition) + '" placeholder="Например: Генеральный директор" list="dl-positions" autocomplete="off" />' +
+        '</div>' +
+      '</div>' +
+    '</div>' +
+    '<div class="section">' +
+      '<div class="field">' +
+        '<label>Официальный e-mail <span class="req">*</span></label>' +
+        '<input type="email" data-bind="organization.email" value="' + esc(o.email) + '" placeholder="name@company.ru" class="' + (o.email ? (emailValid ? 'is-valid' : 'has-error') : '') + '" />' +
+        '<span class="field-note">Этот адрес будет указан в протоколах СОУТ</span>' +
+      '</div>' +
+    '</div>' +
+    footerNav();
+}
+
+function renderStep2() {
+  const c = state.commission;
+  const total = 1 + c.members.length;
+  const isOdd = total % 2 === 1;
+  const isEnough = total >= 3;
+  const infoCls = isEnough && isOdd ? 'commission-info ok' : 'commission-info warn';
+  const infoIcon = isEnough && isOdd ? 'ti-circle-check' : 'ti-alert-triangle';
+  let infoText;
+  if (!isEnough) infoText = 'Сейчас в комиссии ' + total + ' чел. — добавьте ещё минимум одного';
+  else if (!isOdd) infoText = 'Сейчас в комиссии ' + total + ' чел. (чётное) — добавьте или удалите одного, чтобы количество стало нечётным';
+  else infoText = 'Сейчас в комиссии ' + total + ' чел. — состав корректен';
+
+  const membersHtml = c.members.map((m, i) =>
+    '<div class="member-row">' +
+      '<div class="mr-num">' + (i + 2) + '</div>' +
+      '<div class="field">' +
+        '<label>ФИО <span class="req">*</span></label>' +
+        '<input type="text" data-bind="commission.members.' + i + '.fullName" value="' + esc(m.fullName) + '" placeholder="Иванов Иван Иванович" />' +
+      '</div>' +
+      '<div class="field">' +
+        '<label>Должность <span class="req">*</span></label>' +
+        '<input type="text" data-bind="commission.members.' + i + '.position" value="' + esc(m.position) + '" placeholder="Должность" list="dl-positions" autocomplete="off" />' +
+      '</div>' +
+      '<button class="mr-remove" title="Удалить" onclick="removeMember(' + i + ')"><i class="ti ti-trash"></i></button>' +
+    '</div>'
+  ).join('');
+
+  return '' +
+    '<h1 class="page-title">Комиссия по СОУТ</h1>' +
+    '<p class="subtitle">По закону количество членов комиссии вместе с председателем должно быть нечётным (минимум 3 человека)</p>' +
+    '<h2 class="section-title">Председатель комиссии</h2>' +
+    '<div class="member-row" style="grid-template-columns: 24px 1fr 1fr;">' +
+      '<div class="mr-num">1</div>' +
+      '<div class="field"><label>ФИО <span class="req">*</span></label>' +
+        '<input type="text" data-bind="commission.chairman.fullName" value="' + esc(c.chairman.fullName) + '" placeholder="Иванов Иван Иванович" /></div>' +
+      '<div class="field"><label>Должность <span class="req">*</span></label>' +
+        '<input type="text" data-bind="commission.chairman.position" value="' + esc(c.chairman.position) + '" placeholder="Должность" list="dl-positions" autocomplete="off" /></div>' +
+    '</div>' +
+    '<h2 class="section-title" style="margin-top:24px;">Члены комиссии</h2>' +
+    '<div class="' + infoCls + '"><i class="ti ' + infoIcon + '"></i><span>' + infoText + '</span></div>' +
+    membersHtml +
+    '<button class="btn btn-secondary btn-sm" onclick="addMember()" style="margin-top:6px;"><i class="ti ti-plus"></i> Добавить члена комиссии</button>' +
+    footerNav();
+}
+
+function addMember() { state.commission.members.push({ fullName: '', position: '' }); scheduleSave(); render(); }
+function removeMember(i) {
+  if (state.commission.members.length <= 2) { toast('Минимум 2 члена комиссии'); return; }
+  state.commission.members.splice(i, 1); scheduleSave(); render();
+}
+
+function renderStep3() {
+  const r = state.responsible;
+  const emailValid = validateEmail(r.email);
+  const phoneValid = validatePhone(r.phone);
+  const members = [{ id: 'chairman', label: 'Председатель: ' + (state.commission.chairman.fullName || '(не заполнен)'), data: state.commission.chairman }];
+  state.commission.members.forEach((m, i) => members.push({ id: 'm' + i, label: 'Член комиссии №' + (i+2) + ': ' + (m.fullName || '(не заполнен)'), data: m }));
+  return '' +
+    '<h1 class="page-title">Ответственный за проведение СОУТ</h1>' +
+    '<p class="subtitle">Сотрудник, с которым мы будем взаимодействовать по ходу проекта</p>' +
+    '<div class="field" style="margin-bottom:16px;">' +
+      '<label>Совпадает с членом комиссии</label>' +
+      '<select data-bind="responsible.sameAsCommissionId" onchange="copyFromCommission(this.value)">' +
+        '<option value="">— Выбрать (или заполните вручную ниже) —</option>' +
+        members.map(m => '<option value="' + m.id + '" ' + (r.sameAsCommissionId === m.id ? 'selected' : '') + '>' + esc(m.label) + '</option>').join('') +
+      '</select>' +
+    '</div>' +
+    '<div class="grid2">' +
+      '<div class="field"><label>ФИО <span class="req">*</span></label>' +
+        '<input type="text" data-bind="responsible.fullName" value="' + esc(r.fullName) + '" placeholder="Иванов Иван Иванович" /></div>' +
+      '<div class="field"><label>Должность <span class="req">*</span></label>' +
+        '<input type="text" data-bind="responsible.position" value="' + esc(r.position) + '" placeholder="Должность" list="dl-positions" autocomplete="off" /></div>' +
+      '<div class="field"><label>Мобильный телефон <span class="req">*</span></label>' +
+        '<input type="tel" data-bind="responsible.phone" value="' + esc(formatPhone(r.phone)) + '" placeholder="+7 (___) ___-__-__" class="' + (r.phone ? (phoneValid ? 'is-valid' : 'has-error') : '') + '" />' +
+        (r.phone && !phoneValid ? '<span class="field-note error">Номер должен начинаться с +7 и содержать 10 цифр</span>' : '<span class="field-note">Российский номер, начинается с +7</span>') +
+      '</div>' +
+      '<div class="field"><label>Email <span class="req">*</span></label>' +
+        '<input type="email" data-bind="responsible.email" value="' + esc(r.email) + '" placeholder="name@company.ru" class="' + (r.email ? (emailValid ? 'is-valid' : 'has-error') : '') + '" />' +
+        '<span class="field-note">На этот адрес мы отправим результаты СОУТ для согласования</span>' +
+      '</div>' +
+    '</div>' +
+    footerNav();
+}
+
+function copyFromCommission(id) {
+  if (!id) { state.responsible.sameAsCommissionId = ''; scheduleSave(); return; }
+  let src;
+  if (id === 'chairman') src = state.commission.chairman;
+  else if (id.startsWith('m')) src = state.commission.members[+id.slice(1)];
+  if (src) {
+    state.responsible.fullName = src.fullName;
+    state.responsible.position = src.position;
+    state.responsible.sameAsCommissionId = id;
+    scheduleSave(); render();
+  }
+}
+
+function pluralRm(n) {
+  const n10 = n % 10, n100 = n % 100;
+  if (n10 === 1 && n100 !== 11) return 'рабочее место';
+  if (n10 >= 2 && n10 <= 4 && (n100 < 10 || n100 >= 20)) return 'рабочих места';
+  return 'рабочих мест';
+}
+
+function renderStep4() {
+  if (state.editingWpId) return renderWorkplaceForm();
+  const list = state.workplaces;
+  let listHtml;
+  if (list.length === 0) {
+    listHtml = '<div class="empty-list"><i class="ti ti-briefcase"></i>Пока не добавлено ни одного рабочего места.<br>Нажмите кнопку ниже, чтобы добавить первое.</div>';
+  } else {
+    // Группируем по отделам, сохраняя порядок появления и глобальный индекс
+    const groups = new Map(); // dept -> [{ w, idx }]
+    list.forEach((w, i) => {
+      const dept = (w.department || '').trim() || '__EMPTY__';
+      if (!groups.has(dept)) groups.set(dept, []);
+      groups.get(dept).push({ w: w, idx: i });
+    });
+
+    const renderCard = (w, idx) => {
+      const errs = wpErrors(w);
+      const isInvalid = errs.length > 0;
+      const title = w.position || '(должность не указана)';
+      const metaParts = [];
+      if (w.employeeFullName) metaParts.push(esc(w.employeeFullName));
+      if (w.factualAddress) metaParts.push(esc(w.factualAddress));
+      if (w.snils) metaParts.push('СНИЛС: ' + esc(formatSnils(w.snils)));
+      const meta = metaParts.join(' • ') || '(сотрудник и адрес не указаны)';
+      return '<div class="wp-card ' + (isInvalid ? 'invalid' : '') + '">' +
+        '<div class="wp-num">' + (idx + 1) + '</div>' +
+        '<div class="wp-info">' +
+          '<div class="wp-title">' + esc(title) + ' ' + (isInvalid ? '<span style="color:#A32D2D;font-size:11px;font-weight:400;">⚠ нужно дозаполнить</span>' : '') + '</div>' +
+          '<div class="wp-meta">' + meta + '</div>' +
+        '</div>' +
+        '<div class="wp-actions">' +
+          '<button onclick="editWp(\'' + w.id + '\')"><i class="ti ti-edit"></i> Открыть</button>' +
+          '<button onclick="duplicateWp(\'' + w.id + '\')" title="Создать копию"><i class="ti ti-copy"></i></button>' +
+          '<button class="danger" onclick="if(confirm(\'Удалить рабочее место?\')) deleteWp(\'' + w.id + '\')" title="Удалить"><i class="ti ti-trash"></i></button>' +
+        '</div>' +
+      '</div>';
+    };
+
+    const pluralRmShort = (n) => {
+      const n10 = n % 10, n100 = n % 100;
+      if (n10 === 1 && n100 !== 11) return n + ' РМ';
+      return n + ' РМ';
+    };
+
+    const parts = [];
+    groups.forEach((items, deptKey) => {
+      const isEmpty = deptKey === '__EMPTY__';
+      const deptName = isEmpty ? 'Без подразделения' : deptKey;
+      parts.push(
+        '<div class="wp-group">' +
+          '<div class="wp-group-header' + (isEmpty ? ' empty-dept' : '') + '">' +
+            '<i class="ti ' + (isEmpty ? 'ti-alert-triangle' : 'ti-folder') + '"></i>' +
+            '<span class="dept-name">' + esc(deptName) + '</span>' +
+            '<span class="dept-count">' + pluralRmShort(items.length) + '</span>' +
+          '</div>' +
+          items.map(({ w, idx }) => renderCard(w, idx)).join('') +
+        '</div>'
+      );
+    });
+    listHtml = parts.join('');
+  }
+  return '' +
+    '<h1 class="page-title">Рабочие места</h1>' +
+    '<p class="subtitle">Добавьте все рабочие места, по которым проводится СОУТ. Для каждого укажите данные сотрудника и условия работы.</p>' +
+    (list.length > 0 ? '<div class="hint-box"><i class="ti ti-info-circle"></i><span class="hint-text">Добавлено: <b>' + list.length + '</b> ' + pluralRm(list.length) + '. Если есть похожие места (несколько уборщиц с разными СНИЛС) — используйте кнопку <i class="ti ti-copy" style="font-size:13px;"></i> «Копировать».</span></div>' : '') +
+    listHtml +
+    '<button class="btn btn-primary" onclick="addWp()"><i class="ti ti-plus"></i> Добавить рабочее место</button>' +
+    footerNav();
+}
+
+function addWp() { const w = newWorkplace(); state.workplaces.push(w); state.editingWpId = w.id; saveState(); render(); }
+function editWp(id) { state.editingWpId = id; render(); }
+function duplicateWp(id) {
+  const src = state.workplaces.find(w => w.id === id);
+  if (!src) return;
+  const copy = JSON.parse(JSON.stringify(src));
+  copy.id = 'wp_' + Math.random().toString(36).slice(2, 10);
+  copy.snils = '';
+  state.workplaces.push(copy);
+  saveState(); toast('Создана копия — не забудьте указать новый СНИЛС'); render();
+}
+function deleteWp(id) {
+  state.workplaces = state.workplaces.filter(w => w.id !== id);
+  saveState(); render();
+}
+function closeWpForm() {
+  const errs = wpErrors(currentWp());
+  if (errs.length) {
+    if (!confirm('В этой карточке не заполнено: ' + errs.join(', ') + '. Закрыть всё равно? Карточка будет помечена красным.')) return;
+  }
+  state.editingWpId = null; saveState(); render();
+}
+function currentWp() { return state.workplaces.find(w => w.id === state.editingWpId); }
+
+function renderWorkplaceForm() {
+  const w = currentWp();
+  if (!w) { state.editingWpId = null; return renderStep4(); }
+  const idx = state.workplaces.findIndex(x => x.id === w.id) + 1;
+  const snilsValid = validateSnils(w.snils);
+
+  const compRow = (key, label) => {
+    const c = w.comp[key] || { on: false };
+    return '<div class="checkbox-row" style="margin-bottom:8px;">' +
+      '<input type="checkbox" id="c_' + key + '" ' + (c.on ? 'checked' : '') + ' data-bind="comp.' + key + '.on" />' +
+      '<label for="c_' + key + '">' + label + '</label>' +
+    '</div>';
+  };
+
+  // === Несчастные случаи ===
+  let accidentsHtml;
+  if (!w.accidents.length) {
+    accidentsHtml = '<div class="sub-empty">Несчастных случаев за последние 5 лет не зафиксировано.</div>';
+  } else {
+    accidentsHtml = '<div class="sub-list">' + w.accidents.map((a, i) =>
+      '<div class="sub-row acc-row">' +
+        '<div class="sr-num">' + (i + 1) + '</div>' +
+        '<div class="field"><label>Тяжесть</label>' +
+          '<select data-bind="wp.accidents.' + i + '.severity">' +
+            ACCIDENT_SEVERITIES.map(s => '<option value="' + s + '" ' + (a.severity === s ? 'selected' : '') + '>' + s + '</option>').join('') +
+          '</select>' +
+        '</div>' +
+        '<button class="sr-remove" title="Удалить запись" onclick="removeAccident(' + i + ')"><i class="ti ti-trash"></i></button>' +
+      '</div>'
+    ).join('') + '</div>';
+  }
+
+  // === Транспортные средства ===
+  let vehiclesHtml;
+  if (!w.vehicles.length) {
+    vehiclesHtml = '<div class="sub-empty">Служебных транспортных средств нет.</div>';
+  } else {
+    vehiclesHtml = '<div class="sub-list">' + w.vehicles.map((v, i) =>
+      '<div class="sub-row veh-row">' +
+        '<div class="sr-num">' + (i + 1) + '</div>' +
+        '<div class="field"><label>Марка <span class="req">*</span></label>' +
+          '<input type="text" data-bind="wp.vehicles.' + i + '.make" value="' + esc(v.make || '') + '" placeholder="Например: ВАЗ-2110" />' +
+        '</div>' +
+        '<div class="field"><label>Гос. номер</label>' +
+          '<input type="text" data-bind="wp.vehicles.' + i + '.plate" value="' + esc(v.plate || '') + '" placeholder="А123БВ77" />' +
+        '</div>' +
+        '<div class="field"><label>Год выпуска <span class="req">*</span></label>' +
+          '<input type="text" data-bind="wp.vehicles.' + i + '.year" value="' + esc(v.year || '') + '" placeholder="2015" />' +
+        '</div>' +
+        '<div class="field"><label>Разрешённая масса, кг</label>' +
+          '<input type="text" data-bind="wp.vehicles.' + i + '.maxWeight" value="' + esc(v.maxWeight || '') + '" placeholder="—" />' +
+        '</div>' +
+        '<div class="field"><label>Масса без нагрузки, кг</label>' +
+          '<input type="text" data-bind="wp.vehicles.' + i + '.emptyWeight" value="' + esc(v.emptyWeight || '') + '" placeholder="—" />' +
+        '</div>' +
+        '<button class="sr-remove" title="Удалить ТС" onclick="removeVehicle(' + i + ')"><i class="ti ti-trash"></i></button>' +
+      '</div>'
+    ).join('') + '</div>';
+  }
+
+  return '' +
+    '<div class="wp-form">' +
+      '<div class="form-head">' +
+        '<h2>Рабочее место №' + idx + '</h2>' +
+        '<button class="btn btn-secondary btn-sm" onclick="closeWpForm()"><i class="ti ti-x"></i> Закрыть карточку</button>' +
+      '</div>' +
+      '<h3>Идентификация</h3>' +
+      '<div class="grid2">' +
+        '<div class="field full"><label>Структурное подразделение (строго по штатному расписанию) <span class="req">*</span></label>' +
+          '<input type="text" data-bind="wp.department" value="' + esc(w.department) + '" placeholder="Например: Отдел продаж" list="dl-departments" autocomplete="off" /></div>' +
+        '<div class="field full"><label>Фактический адрес выполнения работ (с индексом) <span class="req">*</span></label>' +
+          '<input type="text" data-bind="wp.factualAddress" value="' + esc(w.factualAddress) + '" placeholder="350033, г. Краснодар, ул. ..." /></div>' +
+        '<div class="field"><label>Должность (строго по штатному расписанию) <span class="req">*</span></label>' +
+          '<input type="text" data-bind="wp.position" value="' + esc(w.position) + '" placeholder="Менеджер по продажам" list="dl-positions" autocomplete="off" /></div>' +
+        '<div class="field"><label>Тип РМ</label>' +
+          '<div class="radio-group">' +
+            '<label class="' + (w.rmType === 'D' ? 'checked' : '') + '"><input type="radio" name="rmType_' + w.id + '" value="D" ' + (w.rmType === 'D' ? 'checked' : '') + ' data-bind="wp.rmType" /> Действующее</label>' +
+            '<label class="' + (w.rmType === 'V' ? 'checked' : '') + '"><input type="radio" name="rmType_' + w.id + '" value="V" ' + (w.rmType === 'V' ? 'checked' : '') + ' data-bind="wp.rmType" /> Вакансия</label>' +
+          '</div></div>' +
+      '</div>' +
+      '<h3>Сотрудник</h3>' +
+      '<div class="grid2">' +
+        '<div class="field full"><label>ФИО сотрудника' + (w.rmType === 'D' ? ' <span class="req">*</span>' : ' <span style="font-size:11px;color:#6B7280;font-weight:400;">(для вакансии можно не заполнять)</span>') + '</label>' +
+          '<input type="text" data-bind="wp.employeeFullName" value="' + esc(w.employeeFullName || '') + '" placeholder="Иванов Иван Иванович" /></div>' +
+        '<div class="field"><label>СНИЛС <span class="req">*</span></label>' +
+          '<input type="text" data-bind="wp.snils" value="' + esc(formatSnils(w.snils)) + '" placeholder="123-456-789 01" maxlength="14" class="' + (w.snils ? (snilsValid ? 'is-valid' : 'has-error') : '') + '" />' +
+          (w.snils && !snilsValid ? '<span class="field-note error">Неверная контрольная сумма</span>' : '') + '</div>' +
+        '<div class="field"><label>Пол</label>' +
+          '<div class="radio-group">' +
+            '<label class="' + (w.gender === 'М' ? 'checked' : '') + '"><input type="radio" name="gender_' + w.id + '" value="М" ' + (w.gender === 'М' ? 'checked' : '') + ' data-bind="wp.gender" /> М</label>' +
+            '<label class="' + (w.gender === 'Ж' ? 'checked' : '') + '"><input type="radio" name="gender_' + w.id + '" value="Ж" ' + (w.gender === 'Ж' ? 'checked' : '') + ' data-bind="wp.gender" /> Ж</label>' +
+          '</div></div>' +
+        '<div class="field"><label>Сотрудник несовершеннолетний</label>' +
+          '<div class="radio-group">' +
+            '<label class="' + (w.minor === 'Нет' ? 'checked' : '') + '"><input type="radio" name="minor_' + w.id + '" value="Нет" ' + (w.minor === 'Нет' ? 'checked' : '') + ' data-bind="wp.minor" /> Нет</label>' +
+            '<label class="' + (w.minor === 'Да' ? 'checked' : '') + '"><input type="radio" name="minor_' + w.id + '" value="Да" ' + (w.minor === 'Да' ? 'checked' : '') + ' data-bind="wp.minor" /> Да</label>' +
+          '</div></div>' +
+        '<div class="field"><label>Инвалидность</label>' +
+          '<div class="radio-group">' +
+            '<label class="' + (w.disability === 'Нет' ? 'checked' : '') + '"><input type="radio" name="disab_' + w.id + '" value="Нет" ' + (w.disability === 'Нет' ? 'checked' : '') + ' data-bind="wp.disability" /> Нет</label>' +
+            '<label class="' + (w.disability === 'Да' ? 'checked' : '') + '"><input type="radio" name="disab_' + w.id + '" value="Да" ' + (w.disability === 'Да' ? 'checked' : '') + ' data-bind="wp.disability" /> Да</label>' +
+          '</div></div>' +
+      '</div>' +
+      '<h3>Режим работы</h3>' +
+      '<div class="grid3">' +
+        '<div class="field"><label>Продолжительность смены, ч <span class="req">*</span></label>' +
+          '<input type="number" step="0.5" min="0.5" max="24" data-bind="wp.shiftHours" value="' + esc(w.shiftHours) + '" /></div>' +
+        '<div class="field"><label>Часов в неделю <span class="req">*</span></label>' +
+          '<input type="number" min="1" max="168" data-bind="wp.weekHours" value="' + esc(w.weekHours) + '" /></div>' +
+        '<div class="field"><label>График работы</label>' +
+          '<select data-bind="wp.schedule">' +
+            SCHEDULES.map(s => '<option value="' + s + '" ' + (w.schedule === s ? 'selected' : '') + '>' + s + '</option>').join('') +
+          '</select>' +
+          (w.schedule === 'Иной' ? '<input type="text" data-bind="wp.scheduleOther" value="' + esc(w.scheduleOther) + '" placeholder="Опишите график" style="margin-top:8px;" />' : '') +
+        '</div>' +
+      '</div>' +
+      '<h3>Предыдущая СОУТ / АРМ</h3>' +
+      '<div class="grid2">' +
+        '<div class="field"><label>Класс условий труда</label>' +
+          '<select data-bind="wp.prevClass">' +
+            PREV_CLASSES.map(c => '<option value="' + c + '" ' + (w.prevClass === c ? 'selected' : '') + '>' + c + '</option>').join('') +
+          '</select></div>' +
+        '<div class="field"><label>Индивидуальный № РМ по прошлой СОУТ</label>' +
+          '<input type="text" data-bind="wp.prevRmNumber" value="' + esc(w.prevRmNumber) + '" placeholder="' + (w.prevClass === 'Не проводилось' ? 'Не требуется' : 'Если знаете') + '" ' + (w.prevClass === 'Не проводилось' ? 'disabled' : '') + ' /></div>' +
+      '</div>' +
+      '<h3>Гарантии и компенсации только за вредные условия труда</h3>' +
+      '<p style="font-size:12px;color:#6B7280;margin-top:-8px;margin-bottom:12px;">Иные основания не учитываются. Отметьте те, которые применяются.</p>' +
+      compRow('extraPay', 'Доплаты') +
+      compRow('extraVacation', 'Дополнительный отпуск') +
+      compRow('shortWeek', 'Сокращённая рабочая неделя') +
+      compRow('milk', 'Выдача молока (или равноценных продуктов)') +
+      compRow('earlyPension', 'Досрочная льготная пенсия по старости') +
+      compRow('medical', 'Медосмотры') +
+      '<h3>Несчастные случаи (за последние 5 лет)</h3>' +
+      accidentsHtml +
+      '<button class="btn btn-secondary btn-sm" onclick="addAccident()"><i class="ti ti-plus"></i> Добавить случай</button>' +
+      '<h3>Оборудование</h3>' +
+      '<div class="field full" style="margin-bottom:18px;">' +
+        '<textarea data-bind="wp.equipment" placeholder="Например: персональный компьютер, токарный станок, дрель, шуруповерт, плита газовая, электромясорубка">' + esc(w.equipment) + '</textarea>' +
+      '</div>' +
+      '<h3>Материалы</h3>' +
+      '<div class="field full" style="margin-bottom:18px;">' +
+        '<textarea data-bind="wp.materials" placeholder="Например: хлорсодержащие средства, лакокрасочные материалы">' + esc(w.materials) + '</textarea>' +
+      '</div>' +
+      '<h3>Служебные транспортные средства</h3>' +
+      '<div class="hint-box" style="margin-bottom:14px;"><i class="ti ti-info-circle"></i><span class="hint-text">Учитывается только транспорт, который либо числится на балансе предприятия, либо является служебным по договору аренды и/или компенсации ГСМ. Запрашиваемую информацию можно посмотреть в свидетельстве о регистрации транспортного средства. Для складского транспорта массу можно не указывать.</span></div>' +
+      vehiclesHtml +
+      '<button class="btn btn-secondary btn-sm" onclick="addVehicle()"><i class="ti ti-plus"></i> Добавить транспортное средство</button>' +
+    '</div>' +
+    '<div class="footer-nav">' +
+      '<button class="btn btn-secondary" onclick="closeWpForm()"><i class="ti ti-arrow-left"></i> К списку рабочих мест</button>' +
+      '<div class="center"></div>' +
+      '<button class="btn btn-primary" onclick="closeWpForm()"><i class="ti ti-check"></i> Готово</button>' +
+    '</div>';
+}
+
+function addAccident() {
+  const w = currentWp(); if (!w) return;
+  w.accidents.push(newAccident());
+  scheduleSave(); render();
+}
+function removeAccident(i) {
+  const w = currentWp(); if (!w) return;
+  w.accidents.splice(i, 1);
+  scheduleSave(); render();
+}
+function addVehicle() {
+  const w = currentWp(); if (!w) return;
+  w.vehicles.push(newVehicle());
+  scheduleSave(); render();
+}
+function removeVehicle(i) {
+  const w = currentWp(); if (!w) return;
+  w.vehicles.splice(i, 1);
+  scheduleSave(); render();
+}
+
+function renderStep5() {
+  const o = state.organization, c = state.commission, r = state.responsible;
+  const orgRows = [
+    ['Полное наименование', o.fullName],
+    ['ИНН', o.inn], ['КПП', o.kpp], ['ОГРН', o.ogrn], ['ОКПО', o.okpo],
+    ['ОКОГУ', o.okogu], ['ОКВЭД', o.okved], ['ОКТМО', o.oktmo],
+    ['Юридический адрес', o.legalAddress],
+    ['Руководитель', (o.directorPosition ? o.directorPosition + ' — ' : '') + o.directorFullName],
+    ['Официальный e-mail', o.email]
+  ];
+  return '' +
+    '<h1 class="page-title">Проверка и скачивание</h1>' +
+    '<p class="subtitle">Посмотрите, всё ли верно. Если нужно — вернитесь и поправьте.</p>' +
+    '<div class="review-section">' +
+      '<div class="rs-head"><h3><i class="ti ti-building" style="color:#2B82E0;vertical-align:-2px;"></i> Организация</h3><button onclick="goto(1)"><i class="ti ti-edit" style="font-size:11px;"></i> Изменить</button></div>' +
+      '<table class="review-table"><tbody>' +
+        orgRows.map(kv => '<tr><td>' + esc(kv[0]) + '</td><td>' + (kv[1] ? esc(kv[1]) : '<span class="review-empty">не заполнено</span>') + '</td></tr>').join('') +
+      '</tbody></table>' +
+    '</div>' +
+    '<div class="review-section">' +
+      '<div class="rs-head"><h3><i class="ti ti-users" style="color:#1AC2B5;vertical-align:-2px;"></i> Комиссия</h3><button onclick="goto(2)"><i class="ti ti-edit" style="font-size:11px;"></i> Изменить</button></div>' +
+      '<table class="review-table"><tbody>' +
+        '<tr><td>Председатель</td><td>' + (esc(c.chairman.fullName) || '<span class="review-empty">не заполнено</span>') + (c.chairman.position ? ' — ' + esc(c.chairman.position) : '') + '</td></tr>' +
+        c.members.map((m, i) => '<tr><td>Член №' + (i+2) + '</td><td>' + (esc(m.fullName) || '<span class="review-empty">не заполнено</span>') + (m.position ? ' — ' + esc(m.position) : '') + '</td></tr>').join('') +
+        '<tr><td>Всего</td><td>' + (1 + c.members.length) + ' чел.</td></tr>' +
+      '</tbody></table>' +
+    '</div>' +
+    '<div class="review-section">' +
+      '<div class="rs-head"><h3><i class="ti ti-user-check" style="color:#2ACB6F;vertical-align:-2px;"></i> Ответственный</h3><button onclick="goto(3)"><i class="ti ti-edit" style="font-size:11px;"></i> Изменить</button></div>' +
+      '<table class="review-table"><tbody>' +
+        '<tr><td>ФИО</td><td>' + (esc(r.fullName) || '<span class="review-empty">не заполнено</span>') + '</td></tr>' +
+        '<tr><td>Должность</td><td>' + (esc(r.position) || '<span class="review-empty">не заполнено</span>') + '</td></tr>' +
+        '<tr><td>Телефон</td><td>' + (r.phone ? esc(formatPhone(r.phone)) : '<span class="review-empty">не заполнено</span>') + '</td></tr>' +
+        '<tr><td>Email</td><td>' + (esc(r.email) || '<span class="review-empty">не заполнено</span>') + '</td></tr>' +
+      '</tbody></table>' +
+    '</div>' +
+    '<div class="review-section">' +
+      '<div class="rs-head"><h3><i class="ti ti-briefcase" style="color:#F2D85A;vertical-align:-2px;"></i> Рабочие места</h3><button onclick="goto(4)"><i class="ti ti-edit" style="font-size:11px;"></i> Изменить</button></div>' +
+      '<p style="margin:0;font-size:13px;color:#4B5563;">Всего: <b>' + state.workplaces.length + '</b> ' + pluralRm(state.workplaces.length) + '.</p>' +
+    '</div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;margin-bottom:80px;">' +
+      '<button class="btn btn-primary" onclick="downloadExcel()"><i class="ti ti-file-spreadsheet"></i> Скачать Excel</button>' +
+    '</div>' +
+    '<div class="footer-nav">' +
+      '<button class="btn btn-secondary" onclick="prev()"><i class="ti ti-arrow-left"></i> Назад</button>' +
+      '<div class="center"></div>' +
+      '<button class="btn btn-primary" onclick="finalize()">Завершить <i class="ti ti-check"></i></button>' +
+    '</div>';
+}
+
+function finalize() { downloadExcel(); goto(6); }
+
+function renderStep6() {
+  return '<div class="success-card">' +
+    '<div class="success-icon"><i class="ti ti-check"></i></div>' +
+    '<h1>Готово!</h1>' +
+    '<p>Анкета сформирована и скачана в формате Excel.<br>Отправьте файл на <a href="mailto:moscow@centrika.ru">moscow@centrika.ru</a> — мы свяжемся с вами в течение рабочего дня.</p>' +
+    '<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;">' +
+      '<button class="btn btn-primary" onclick="downloadExcel()"><i class="ti ti-download"></i> Скачать ещё раз</button>' +
+      '<button class="btn btn-secondary" onclick="goto(5)">К сводке</button>' +
+    '</div>' +
+    '<p style="margin-top:24px;font-size:12px;color:#6B7280;">Контакт: <b>8 (800) 505-72-15</b> • <a href="mailto:moscow@centrika.ru">moscow@centrika.ru</a></p>' +
+  '</div>';
+}
+
+// ============ INPUT BINDING ============
+const RERENDER_PATHS = new Set([
+  'organization.inn','organization.ogrn','organization.okpo','organization.oktmo',
+  'organization.okved','organization.kpp','organization.email',
+  'responsible.email','responsible.phone',
+  'wp.snils','wp.prevClass','wp.schedule',
+  'wp.rmType','wp.gender','wp.minor','wp.disability'
+]);
+
+function isTextLikeInput(el) {
+  if (!el) return false;
+  if (el.tagName === 'TEXTAREA') return true;
+  if (el.tagName !== 'INPUT') return false;
+  const t = el.type;
+  return t === 'text' || t === 'email' || t === 'tel' || t === 'number' || t === 'password' || t === 'search' || t === 'url' || t === '';
+}
+
+function attachInputs() {
+  document.querySelectorAll('[data-bind]').forEach(el => {
+    el.addEventListener('input', onBindChange);
+    el.addEventListener('change', onBindChange);
+  });
+}
+
+function onBindChange(e) {
+  const el = e.target;
+  const path = el.dataset.bind;
+  if (!path) return;
+  let val;
+  if (el.type === 'checkbox') val = el.checked;
+  else if (el.type === 'radio') { if (!el.checked) return; val = el.value; }
+  else val = el.value;
+
+  const isText = isTextLikeInput(el);
+  const isChangeEvent = e.type === 'change';
+
+  if (path === 'wp.snils' || (path && path.endsWith('.snils'))) {
+    val = String(val).replace(/\D/g, '').slice(0, 11);
+  }
+  if (path === 'responsible.phone') {
+    val = String(val).replace(/\D/g, '').slice(0, 11);
+  }
+  if (path === 'organization.inn' || path === 'organization.kpp' || path === 'organization.okpo' || path === 'organization.oktmo' || path === 'organization.ogrn') {
+    val = String(val).replace(/\D/g, '');
+  }
+
+  if (path === 'consent') { state.consent = val; }
+  else if (path.startsWith('wp.')) {
+    const w = currentWp();
+    if (w) setDeep(w, path.slice(3), val);
+  } else if (path.startsWith('comp.')) {
+    const w = currentWp();
+    if (w) setDeep(w, path, val);
+  } else { setDeep(state, path, val); }
+  scheduleSave();
+
+  const needsRerender = RERENDER_PATHS.has(path);
+  if (!needsRerender) return;
+  if (isText && !isChangeEvent) return;
+
+  const active = document.activeElement;
+  const activePath = active && active.dataset ? active.dataset.bind : null;
+  const selStart = active && active.selectionStart;
+  const selEnd = active && active.selectionEnd;
+  render();
+  if (activePath) {
+    const restore = document.querySelector('[data-bind="' + activePath + '"]');
+    if (restore) {
+      try { restore.focus(); restore.setSelectionRange(selStart, selEnd); } catch (e) {}
+    }
+  }
+}
+
+function setDeep(obj, path, val) {
+  const parts = path.split('.');
+  let cur = obj;
+  for (let i = 0; i < parts.length - 1; i++) {
+    const p = parts[i];
+    if (cur[p] == null) cur[p] = isNaN(parts[i+1]) ? {} : [];
+    cur = cur[p];
+  }
+  cur[parts[parts.length - 1]] = val;
+}
+
+// ============ EXCEL EXPORT ============
+// Используем xlsx-js-style (форк SheetJS) — поддерживает стили на каждой ячейке:
+// границы, шрифты, заливки, выравнивание. Глобал XLSX тот же.
+
+// Сокращение ФИО до "Фамилия И.О." для блока подписи
+function shortFio(fullName) {
+  const parts = String(fullName || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '';
+  const surname = parts[0];
+  const initials = parts.slice(1, 3).map(p => p.charAt(0).toUpperCase() + '.').join('');
+  return surname + (initials ? ' ' + initials : '');
+}
+
+// Стили: тонкая чёрная граница со всех сторон, перенос текста
+const _THIN = { style: 'thin', color: { rgb: '000000' } };
+const STYLE_CELL = {
+  border: { top: _THIN, bottom: _THIN, left: _THIN, right: _THIN },
+  alignment: { wrapText: true, vertical: 'top', horizontal: 'left' },
+  font: { name: 'Calibri', sz: 10 }
+};
+const STYLE_HEADER = {
+  border: { top: _THIN, bottom: _THIN, left: _THIN, right: _THIN },
+  alignment: { wrapText: true, vertical: 'center', horizontal: 'center' },
+  font: { name: 'Calibri', sz: 10, bold: true },
+  fill: { patternType: 'solid', fgColor: { rgb: 'EBF4FE' } }
+};
+const STYLE_SECTION = {
+  border: { top: _THIN, bottom: _THIN, left: _THIN, right: _THIN },
+  alignment: { wrapText: true, vertical: 'center', horizontal: 'left' },
+  font: { name: 'Calibri', sz: 11, bold: true },
+  fill: { patternType: 'solid', fgColor: { rgb: 'F3F4F6' } }
+};
+const STYLE_TITLE = {
+  alignment: { wrapText: true, vertical: 'center', horizontal: 'center' },
+  font: { name: 'Calibri', sz: 14, bold: true }
+};
+const STYLE_SIG_LINE = {
+  alignment: { horizontal: 'center', vertical: 'bottom' },
+  font: { name: 'Calibri', sz: 10 }
+};
+const STYLE_SIG_LABEL = {
+  alignment: { horizontal: 'center', vertical: 'top' },
+  font: { name: 'Calibri', sz: 9, italic: true, color: { rgb: '6B7280' } }
+};
+const STYLE_SIG_NAME = {
+  alignment: { horizontal: 'center', vertical: 'top' },
+  font: { name: 'Calibri', sz: 10, bold: true }
+};
+
+function _cellAddr(r, c) { return XLSX.utils.encode_cell({ r: r, c: c }); }
+
+// Обвести границами и включить перенос текста для всех непустых ячеек в диапазоне
+function applyTableStyle(ws, startRow, endRow, startCol, endCol, styleOverride) {
+  for (let r = startRow; r <= endRow; r++) {
+    for (let c = startCol; c <= endCol; c++) {
+      const addr = _cellAddr(r, c);
+      if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+      ws[addr].s = Object.assign({}, styleOverride || STYLE_CELL);
+    }
+  }
+}
+function applyStyleToCell(ws, r, c, style) {
+  const addr = _cellAddr(r, c);
+  if (!ws[addr]) ws[addr] = { t: 's', v: '' };
+  ws[addr].s = style;
+}
+
+// Добавить блок подписи руководителя в конец листа
+// Возвращает индекс следующей свободной строки
+function appendSignatureBlock(ws, startRow, totalCols, directorFullName, directorPosition) {
+  // 1) Заголовок блока (одна строка, тянем на все колонки через !merges)
+  applyStyleToCell(ws, startRow, 0, STYLE_SECTION);
+  ws[_cellAddr(startRow, 0)].v = 'Достоверность предоставленной информации подтверждаю (подпись руководителя организации):';
+  if (totalCols > 1) {
+    ws['!merges'] = ws['!merges'] || [];
+    ws['!merges'].push({ s: { r: startRow, c: 0 }, e: { r: startRow, c: totalCols - 1 } });
+  }
+  // высота под заголовок
+  ws['!rows'] = ws['!rows'] || [];
+  ws['!rows'][startRow] = { hpt: 28 };
+
+  // Пустая разделительная строка
+  const r1 = startRow + 2; // строка с подписной линией
+  const r2 = startRow + 3; // строка с расшифровкой (Фамилия И.О. / Должность / М.П.)
+  const r3 = startRow + 4; // строка с подписью-меткой
+
+  // Делим всю ширину на 3 равные группы колонок: ФИО | Должность | Подпись и печать
+  const third = Math.max(1, Math.floor(totalCols / 3));
+  const c1s = 0, c1e = third - 1;
+  const c2s = third, c2e = 2 * third - 1;
+  const c3s = 2 * third, c3e = totalCols - 1;
+
+  ws['!merges'] = ws['!merges'] || [];
+
+  const addLine = (row, cs, ce, lineText, valueText, labelText) => {
+    // линия (где будет подпись/значение)
+    applyStyleToCell(ws, row, cs, {
+      alignment: { horizontal: 'center', vertical: 'bottom' },
+      font: { name: 'Calibri', sz: 10 },
+      border: { bottom: _THIN }
+    });
+    ws[_cellAddr(row, cs)].v = lineText;
+    if (ce > cs) ws['!merges'].push({ s: { r: row, c: cs }, e: { r: row, c: ce } });
+    // строка с расшифровкой (Фамилия / должность / надпись «М.П.»)
+    applyStyleToCell(ws, row + 1, cs, STYLE_SIG_NAME);
+    ws[_cellAddr(row + 1, cs)].v = valueText;
+    if (ce > cs) ws['!merges'].push({ s: { r: row + 1, c: cs }, e: { r: row + 1, c: ce } });
+    // строка с подписной меткой
+    applyStyleToCell(ws, row + 2, cs, STYLE_SIG_LABEL);
+    ws[_cellAddr(row + 2, cs)].v = labelText;
+    if (ce > cs) ws['!merges'].push({ s: { r: row + 2, c: cs }, e: { r: row + 2, c: ce } });
+  };
+
+  addLine(r1, c1s, c1e, '', shortFio(directorFullName), '(подпись)');
+  addLine(r1, c2s, c2e, '', directorPosition || '', '(должность)');
+  addLine(r1, c3s, c3e, '', '', '(М.П.)');
+
+  ws['!rows'][r1] = { hpt: 28 };
+  ws['!rows'][r2] = { hpt: 16 };
+  ws['!rows'][r3] = { hpt: 14 };
+
+  return startRow + 5;
+}
+
+function downloadExcel() {
+  const wb = XLSX.utils.book_new();
+  const o = state.organization, c = state.commission, r = state.responsible;
+
+  // =====================================================================
+  // ЛИСТ 1: «Анкета» — портретная A4 как образец
+  // =====================================================================
+  const sheet1 = [];
+  sheet1.push(['Анкета предприятия']);  // 0
+  sheet1.push(['ПОЛНОЕ НАИМЕНОВАНИЕ ОРГАНИЗАЦИИ (С РАСШИФРОВКОЙ)']); // 1
+  sheet1.push([o.fullName]); // 2
+  sheet1.push(['Юридический адрес организации (с индексом)']); // 3
+  sheet1.push([o.legalAddress]); // 4
+  sheet1.push(['Руководитель организации (ФИО)', '', '', 'Должность руководителя']); // 5
+  sheet1.push([o.directorFullName, '', '', o.directorPosition]); // 6
+  sheet1.push(['Состав комиссии по специальной оценке условий труда']); // 7
+  sheet1.push(['№', 'Роль', 'ФИО', '', 'Должность']); // 8 — шапка комиссии
+  sheet1.push(['1)', 'Председатель комиссии', c.chairman.fullName, '', c.chairman.position]); // 9
+  c.members.forEach((m, i) => {
+    sheet1.push([(i + 2) + ')', 'Член комиссии', m.fullName, '', m.position]);
+  });
+  const reqStart = sheet1.length; // запоминаем позицию заголовка «Реквизиты»
+  sheet1.push(['Реквизиты']);
+  sheet1.push(['ИНН', o.inn, '', 'КПП', o.kpp]);
+  sheet1.push(['ОГРН', o.ogrn, '', 'ОКПО', o.okpo]);
+  sheet1.push(['ОКОГУ', o.okogu, '', 'ОКВЭД', o.okved]);
+  sheet1.push(['ОКТМО', o.oktmo]);
+  sheet1.push(['Адрес электронной почты организации (для официальных уведомлений)']);
+  sheet1.push([o.email]);
+  const respStart = sheet1.length;
+  sheet1.push(['Ответственный за проведение специальной оценки условий труда']);
+  sheet1.push(['ФИО', r.fullName, '', 'Должность', r.position]);
+  sheet1.push(['Моб. телефон', formatPhone(r.phone), '', 'Email', r.email]);
+
+  const ws1 = XLSX.utils.aoa_to_sheet(sheet1);
+  ws1['!cols'] = [
+    { wch: 16 }, // A
+    { wch: 24 }, // B
+    { wch: 2 },  // C (разделитель)
+    { wch: 16 }, // D
+    { wch: 24 }  // E
+  ];
+  const TOTAL_COLS_1 = 5;
+  ws1['!merges'] = ws1['!merges'] || [];
+  // Растягиваем все «полно-широкие» строки на 5 колонок
+  const fullWidthRows = [0, 1, 2, 3, 4, 7, reqStart, reqStart + 5, reqStart + 6, respStart];
+  fullWidthRows.forEach(r => {
+    ws1['!merges'].push({ s: { r: r, c: 0 }, e: { r: r, c: TOTAL_COLS_1 - 1 } });
+  });
+  // Шапка комиссии — мерж колонок 2-3 (ФИО)
+  // строки руководителя и комиссии: ФИО на 2 колонки (1-2), значения тоже
+  ws1['!merges'].push({ s: { r: 8, c: 2 }, e: { r: 8, c: 3 } }); // заголовок ФИО
+  ws1['!merges'].push({ s: { r: 9, c: 2 }, e: { r: 9, c: 3 } }); // председатель ФИО
+  for (let i = 0; i < c.members.length; i++) {
+    ws1['!merges'].push({ s: { r: 10 + i, c: 2 }, e: { r: 10 + i, c: 3 } });
+  }
+
+  // Стили
+  const lastDataRow = sheet1.length - 1;
+  applyTableStyle(ws1, 1, lastDataRow, 0, TOTAL_COLS_1 - 1);
+  // Заголовок «Анкета предприятия» — крупный, по центру
+  applyStyleToCell(ws1, 0, 0, STYLE_TITLE);
+  ws1['!rows'] = ws1['!rows'] || [];
+  ws1['!rows'][0] = { hpt: 26 };
+  // Секционные заголовки — серый фон
+  [7, reqStart, respStart].forEach(r => {
+    for (let c = 0; c < TOTAL_COLS_1; c++) applyStyleToCell(ws1, r, c, STYLE_SECTION);
+  });
+  // Шапка комиссии (ряд 8) — bold
+  for (let c = 0; c < TOTAL_COLS_1; c++) applyStyleToCell(ws1, 8, c, STYLE_HEADER);
+
+  // Блок подписи руководителя в конце листа
+  const sigStart = lastDataRow + 2;
+  appendSignatureBlock(ws1, sigStart, TOTAL_COLS_1, o.directorFullName, o.directorPosition);
+
+  // Печать: портретная A4, вписать в одну страницу по ширине
+  ws1['!pageSetup'] = { orientation: 'portrait', paperSize: 9, fitToWidth: 1, fitToHeight: 0, scale: 0 };
+  ws1['!sheetPr'] = { pageSetUpPr: { fitToPage: true } };
+  ws1['!margins'] = { left: 0.5, right: 0.5, top: 0.6, bottom: 0.6, header: 0.3, footer: 0.3 };
+
+  XLSX.utils.book_append_sheet(wb, ws1, 'Анкета');
+
+  // =====================================================================
+  // ЛИСТ 2: «Замеры» — альбомная A4 с таблицей рабочих мест
+  // =====================================================================
+  const wpHeader = ['№','Подразделение','Фактический адрес','Должность','ФИО сотрудника','Тип РМ','СНИЛС','Пол','Несовершен.','Инвалид.','Смена, ч','Час/нед','График','Класс СОУТ','№ РМ (пред.)','Гарантии и компенсации','Несч. случаи','Оборудование','Материалы','Служ. ТС'];
+  const wpRows = [wpHeader];
+  // Перечисление активных гарантий и компенсаций в одну колонку (компактнее, чем 6 отдельных)
+  const COMP_LABELS = {
+    extraPay: 'доплаты',
+    extraVacation: 'доп. отпуск',
+    shortWeek: 'сокр. неделя',
+    milk: 'молоко',
+    earlyPension: 'досроч. пенсия',
+    medical: 'медосмотры'
+  };
+  const compsList = (w) => {
+    if (!w.comp) return '—';
+    const active = Object.keys(COMP_LABELS).filter(k => w.comp[k] && w.comp[k].on).map(k => COMP_LABELS[k]);
+    return active.length ? active.join(', ') : '—';
+  };
+  const accStr = (w) => {
+    if (!Array.isArray(w.accidents) || !w.accidents.length) return 'Не было';
+    return w.accidents.map((a, i) => (i + 1) + ') ' + (a.severity || 'Легкий')).join('; ');
+  };
+  const vehStr = (w) => {
+    if (!Array.isArray(w.vehicles) || !w.vehicles.length) return '';
+    return w.vehicles.map((v, i) => {
+      const parts = [];
+      if (v.make) parts.push(v.make);
+      if (v.plate) parts.push(v.plate);
+      if (v.year) parts.push(v.year + ' г.в.');
+      const m = [v.maxWeight, v.emptyWeight].filter(Boolean).join(' / ');
+      if (m) parts.push(m + ' кг');
+      return (i + 1) + ') ' + parts.join(', ');
+    }).join('; ');
+  };
+  const rmTypeLabel = (t) => t === 'V' ? 'В' : (t === 'D' ? 'Д' : t);
+  state.workplaces.forEach((w, i) => {
+    const sched = w.schedule === 'Иной' ? w.scheduleOther : w.schedule;
+    wpRows.push([
+      i + 1, w.department, w.factualAddress, w.position, w.employeeFullName || '',
+      rmTypeLabel(w.rmType),
+      formatSnils(w.snils), w.gender, w.minor, w.disability,
+      w.shiftHours, w.weekHours, sched,
+      w.prevClass, w.prevRmNumber,
+      compsList(w),
+      accStr(w), w.equipment || '', w.materials || '', vehStr(w)
+    ]);
+  });
+  const ws2 = XLSX.utils.aoa_to_sheet(wpRows);
+  const TOTAL_COLS_2 = wpHeader.length;
+  ws2['!cols'] = [
+    {wch:3},  // №
+    {wch:14}, // Подразделение
+    {wch:18}, // Фактический адрес
+    {wch:14}, // Должность
+    {wch:18}, // ФИО сотрудника
+    {wch:5},  // Тип РМ
+    {wch:13}, // СНИЛС
+    {wch:4},  // Пол
+    {wch:7},  // Несовершен.
+    {wch:6},  // Инвалид.
+    {wch:6},  // Смена, ч
+    {wch:6},  // Час/нед
+    {wch:9},  // График
+    {wch:6},  // Класс СОУТ
+    {wch:7},  // № РМ (пред.)
+    {wch:24}, // Гарантии и компенсации (списком)
+    {wch:11}, // Несч. случаи
+    {wch:16}, // Оборудование
+    {wch:13}, // Материалы
+    {wch:14}  // Служ. ТС
+  ];
+  // Стили на всю таблицу
+  applyTableStyle(ws2, 1, wpRows.length - 1, 0, TOTAL_COLS_2 - 1);
+  // Шапка таблицы (ряд 0) — bold + заливка
+  for (let c = 0; c < TOTAL_COLS_2; c++) applyStyleToCell(ws2, 0, c, STYLE_HEADER);
+  // Высота строки заголовка побольше — чтобы перенос не съел текст
+  ws2['!rows'] = ws2['!rows'] || [];
+  ws2['!rows'][0] = { hpt: 48 };
+  // Фиксируем строку заголовка при прокрутке
+  ws2['!freeze'] = { xSplit: 0, ySplit: 1 };
+  // Печать: альбомная A4 + вписать по ширине в 1 страницу + повторять шапку на каждой странице
+  ws2['!pageSetup'] = { orientation: 'landscape', paperSize: 9, fitToWidth: 1, fitToHeight: 0, scale: 0 };
+  ws2['!sheetPr'] = { pageSetUpPr: { fitToPage: true } };
+  ws2['!margins'] = { left: 0.3, right: 0.3, top: 0.5, bottom: 0.5, header: 0.3, footer: 0.3 };
+  // Повторять первую строку (шапку) на каждой странице при печати
+  ws2['!print'] = { ...(ws2['!print'] || {}) };
+  ws2['!autofilter'] = { ref: XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: wpRows.length - 1, c: TOTAL_COLS_2 - 1 } }) };
+
+  // Блок подписи руководителя в конце листа
+  const sig2 = wpRows.length + 2;
+  appendSignatureBlock(ws2, sig2, TOTAL_COLS_2, o.directorFullName, o.directorPosition);
+
+  XLSX.utils.book_append_sheet(wb, ws2, 'Замеры');
+
+  // Пересчитаем !ref чтобы блок подписи попал в диапазон
+  [ws1, ws2].forEach(ws => {
+    const merges = ws['!merges'] || [];
+    let maxR = 0, maxC = 0;
+    Object.keys(ws).forEach(k => {
+      if (k.startsWith('!')) return;
+      const a = XLSX.utils.decode_cell(k);
+      if (a.r > maxR) maxR = a.r;
+      if (a.c > maxC) maxC = a.c;
+    });
+    merges.forEach(m => {
+      if (m.e.r > maxR) maxR = m.e.r;
+      if (m.e.c > maxC) maxC = m.e.c;
+    });
+    ws['!ref'] = XLSX.utils.encode_range({ s: { r: 0, c: 0 }, e: { r: maxR, c: maxC } });
+  });
+
+  const shortName = (o.fullName || 'Анкета').replace(/[^а-яА-Яa-zA-Z0-9 _-]/g, '').slice(0, 40).trim() || 'Анкета';
+  const today = new Date();
+  const dateStr = today.getFullYear() + '-' + String(today.getMonth() + 1).padStart(2, '0') + '-' + String(today.getDate()).padStart(2, '0');
+  XLSX.writeFile(wb, 'Анкета_СОУТ_' + shortName + '_' + dateStr + '.xlsx');
+}
+
+// ============ INIT ============
+window.addEventListener('beforeunload', () => saveState());
+window.addEventListener('online', () => setSaveInd('saved'));
+window.addEventListener('offline', () => setSaveInd('offline'));
+
+render();
+setSaveInd('saved');
+</script>
+</body>
+</html>
