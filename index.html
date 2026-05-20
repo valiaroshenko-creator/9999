@@ -992,7 +992,6 @@ function renderStep1() {
     '<p class="subtitle">' + (DADATA_TOKEN ? 'Введите ИНН — большинство полей заполнится автоматически' : 'Введите реквизиты — мы проверим контрольные суммы в реальном времени') + '</p>' +
     hint +
     '<div class="grid2">' +
-      // Ряд 1: ИНН (с кнопкой автозаполнения) | ОКПО
       '<div class="field">' +
         '<label>ИНН <span class="req">*</span></label>' +
         '<div class="inn-row">' +
@@ -1004,10 +1003,22 @@ function renderStep1() {
         (o.inn ? (innValid ? '<span class="field-note success"><i class="ti ti-circle-check" style="font-size:13px;vertical-align:-2px;"></i> Контрольная сумма корректна</span>' : '<span class="field-note error">Неверная контрольная сумма</span>') : '') +
       '</div>' +
       '<div class="field">' +
+        '<label>КПП ' + (o.inn.replace(/\D/g,'').length === 10 ? '<span class="req">*</span>' : '<span style="font-size:11px;color:#6B7280;font-weight:400;">(для ИП — не нужен)</span>') + '</label>' +
+        '<input type="text" data-bind="organization.kpp" value="' + esc(o.kpp) + '" placeholder="9 цифр" maxlength="9" class="' + (o.kpp ? (kppValid ? 'is-valid' : 'has-error') : '') + '" />' +
+      '</div>' +
+      '<div class="field full">' +
+        '<label>Полное наименование организации (с расшифровкой) <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.fullName" value="' + esc(o.fullName) + '" placeholder=\'Например: Общество с ограниченной ответственностью "Ромашка"\' />' +
+      '</div>' +
+      '<div class="field">' +
+        '<label>ОГРН / ОГРНИП <span class="req">*</span></label>' +
+        '<input type="text" data-bind="organization.ogrn" value="' + esc(o.ogrn) + '" placeholder="13 или 15 цифр" maxlength="15" class="' + (o.ogrn ? (ogrnValid ? 'is-valid' : 'has-error') : '') + '" />' +
+        (o.ogrn && !ogrnValid ? '<span class="field-note error">Неверная контрольная сумма</span>' : '') +
+      '</div>' +
+      '<div class="field">' +
         '<label>ОКПО <span class="req">*</span></label>' +
         '<input type="text" data-bind="organization.okpo" value="' + esc(o.okpo) + '" placeholder="8 или 10 цифр" maxlength="10" class="' + (o.okpo ? (okpoValid ? 'is-valid' : 'has-error') : '') + '" />' +
       '</div>' +
-      // Ряд 2: ОКОГУ | ОКВЭД
       '<div class="field">' +
         '<label>ОКОГУ</label>' +
         '<input type="text" data-bind="organization.okogu" value="' + esc(o.okogu) + '" placeholder="Если знаете" />' +
@@ -1016,28 +1027,10 @@ function renderStep1() {
         '<label>ОКВЭД (основной) <span class="req">*</span></label>' +
         '<input type="text" data-bind="organization.okved" value="' + esc(o.okved) + '" placeholder="Например: 85.42.9" class="' + (o.okved ? (okvedValid ? 'is-valid' : 'has-error') : '') + '" />' +
       '</div>' +
-      // Ряд 3: ОКТМО | КПП
       '<div class="field">' +
         '<label>ОКТМО <span class="req">*</span></label>' +
         '<input type="text" data-bind="organization.oktmo" value="' + esc(o.oktmo) + '" placeholder="8 или 11 цифр" maxlength="11" class="' + (o.oktmo ? (oktmoValid ? 'is-valid' : 'has-error') : '') + '" />' +
       '</div>' +
-      '<div class="field">' +
-        '<label>КПП ' + (o.inn.replace(/\D/g,'').length === 10 ? '<span class="req">*</span>' : '<span style="font-size:11px;color:#6B7280;font-weight:400;">(для ИП — не нужен)</span>') + '</label>' +
-        '<input type="text" data-bind="organization.kpp" value="' + esc(o.kpp) + '" placeholder="9 цифр" maxlength="9" class="' + (o.kpp ? (kppValid ? 'is-valid' : 'has-error') : '') + '" />' +
-      '</div>' +
-      // Ряд 4: ОГРН (отдельно, занимает половину)
-      '<div class="field">' +
-        '<label>ОГРН / ОГРНИП <span class="req">*</span></label>' +
-        '<input type="text" data-bind="organization.ogrn" value="' + esc(o.ogrn) + '" placeholder="13 или 15 цифр" maxlength="15" class="' + (o.ogrn ? (ogrnValid ? 'is-valid' : 'has-error') : '') + '" />' +
-        (o.ogrn && !ogrnValid ? '<span class="field-note error">Неверная контрольная сумма</span>' : '') +
-      '</div>' +
-      '<div></div>' + // пустая ячейка чтобы ОГРН остался в первой колонке грида
-      // Ряд 5: Полное наименование (на всю ширину)
-      '<div class="field full">' +
-        '<label>Полное наименование организации (с расшифровкой) <span class="req">*</span></label>' +
-        '<input type="text" data-bind="organization.fullName" value="' + esc(o.fullName) + '" placeholder=\'Например: Общество с ограниченной ответственностью "Ромашка"\' />' +
-      '</div>' +
-      // Ряд 6: Юридический адрес (на всю ширину)
       '<div class="field full">' +
         '<label>Юридический адрес (с индексом) <span class="req">*</span></label>' +
         '<input type="text" data-bind="organization.legalAddress" value="' + esc(o.legalAddress) + '" placeholder="Например: 350033, г. Краснодар, ул. Ставропольская, д. 41" />' +
@@ -1389,7 +1382,7 @@ function renderWorkplaceForm() {
         '<div class="field"><label>Индивидуальный № РМ по прошлой СОУТ</label>' +
           '<input type="text" data-bind="wp.prevRmNumber" value="' + esc(w.prevRmNumber) + '" placeholder="' + (w.prevClass === 'Не проводилось' ? 'Не требуется' : 'Если знаете') + '" ' + (w.prevClass === 'Не проводилось' ? 'disabled' : '') + ' /></div>' +
       '</div>' +
-      '<h3>Гарантии и компенсации только за вредные условия труда</h3>' +
+      '<h3>Компенсации только за вредные условия труда</h3>' +
       '<p style="font-size:12px;color:#6B7280;margin-top:-8px;margin-bottom:12px;">Иные основания не учитываются. Отметьте те, которые применяются.</p>' +
       compRow('extraPay', 'Доплаты') +
       compRow('extraVacation', 'Дополнительный отпуск') +
@@ -1481,8 +1474,10 @@ function renderStep5() {
       '<div class="rs-head"><h3><i class="ti ti-briefcase" style="color:#F2D85A;vertical-align:-2px;"></i> Рабочие места</h3><button onclick="goto(4)"><i class="ti ti-edit" style="font-size:11px;"></i> Изменить</button></div>' +
       '<p style="margin:0;font-size:13px;color:#4B5563;">Всего: <b>' + state.workplaces.length + '</b> ' + pluralRm(state.workplaces.length) + '.</p>' +
     '</div>' +
-    '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-top:18px;margin-bottom:80px;">' +
+    '<div class="hint-box" style="margin-top:18px;"><i class="ti ti-download"></i><span class="hint-text">Нажмите «Скачать Excel» — мы сформируем файл анкеты, который можно распечатать, подписать и отправить на <a href="mailto:moscow@centrika.ru">moscow@centrika.ru</a>.</span></div>' +
+    '<div style="display:flex;gap:12px;flex-wrap:wrap;margin-bottom:80px;">' +
       '<button class="btn btn-primary" onclick="downloadExcel()"><i class="ti ti-file-spreadsheet"></i> Скачать Excel</button>' +
+      '<button class="btn btn-secondary" onclick="window.print()"><i class="ti ti-printer"></i> Печать сводки</button>' +
     '</div>' +
     '<div class="footer-nav">' +
       '<button class="btn btn-secondary" onclick="prev()"><i class="ti ti-arrow-left"></i> Назад</button>' +
@@ -1799,22 +1794,9 @@ function downloadExcel() {
   // =====================================================================
   // ЛИСТ 2: «Замеры» — альбомная A4 с таблицей рабочих мест
   // =====================================================================
-  const wpHeader = ['№','Подразделение','Фактический адрес','Должность','ФИО сотрудника','Тип РМ','СНИЛС','Пол','Несовершен.','Инвалид.','Смена, ч','Час/нед','График','Класс СОУТ','№ РМ (пред.)','Гарантии и компенсации','Несч. случаи','Оборудование','Материалы','Служ. ТС'];
+  const wpHeader = ['№','Подразделение','Фактический адрес','Должность','ФИО сотрудника','Тип РМ','СНИЛС','Пол','Несовершен.','Инвалид.','Смена, ч','Час/нед','График','Класс СОУТ','№ РМ (пред.)','Доплаты','Доп. отпуск','Сокр. неделя','Молоко','Пенсия','Медосм.','Несч. случаи','Оборудование','Материалы','Служ. ТС'];
   const wpRows = [wpHeader];
-  // Перечисление активных гарантий и компенсаций в одну колонку (компактнее, чем 6 отдельных)
-  const COMP_LABELS = {
-    extraPay: 'доплаты',
-    extraVacation: 'доп. отпуск',
-    shortWeek: 'сокр. неделя',
-    milk: 'молоко',
-    earlyPension: 'досроч. пенсия',
-    medical: 'медосмотры'
-  };
-  const compsList = (w) => {
-    if (!w.comp) return '—';
-    const active = Object.keys(COMP_LABELS).filter(k => w.comp[k] && w.comp[k].on).map(k => COMP_LABELS[k]);
-    return active.length ? active.join(', ') : '—';
-  };
+  const compStr = (w, k) => (w.comp && w.comp[k] && w.comp[k].on) ? 'Да' : 'Нет';
   const accStr = (w) => {
     if (!Array.isArray(w.accidents) || !w.accidents.length) return 'Не было';
     return w.accidents.map((a, i) => (i + 1) + ') ' + (a.severity || 'Легкий')).join('; ');
@@ -1840,7 +1822,9 @@ function downloadExcel() {
       formatSnils(w.snils), w.gender, w.minor, w.disability,
       w.shiftHours, w.weekHours, sched,
       w.prevClass, w.prevRmNumber,
-      compsList(w),
+      compStr(w, 'extraPay'), compStr(w, 'extraVacation'),
+      compStr(w, 'shortWeek'), compStr(w, 'milk'),
+      compStr(w, 'earlyPension'), compStr(w, 'medical'),
       accStr(w), w.equipment || '', w.materials || '', vehStr(w)
     ]);
   });
@@ -1848,25 +1832,30 @@ function downloadExcel() {
   const TOTAL_COLS_2 = wpHeader.length;
   ws2['!cols'] = [
     {wch:3},  // №
-    {wch:14}, // Подразделение
-    {wch:18}, // Фактический адрес
-    {wch:14}, // Должность
-    {wch:18}, // ФИО сотрудника
+    {wch:13}, // Подразделение
+    {wch:15}, // Фактический адрес
+    {wch:12}, // Должность
+    {wch:15}, // ФИО сотрудника
     {wch:5},  // Тип РМ
-    {wch:13}, // СНИЛС
+    {wch:12}, // СНИЛС
     {wch:4},  // Пол
-    {wch:7},  // Несовершен.
-    {wch:6},  // Инвалид.
+    {wch:6},  // Несовершен.
+    {wch:5},  // Инвалид.
     {wch:6},  // Смена, ч
     {wch:6},  // Час/нед
     {wch:9},  // График
     {wch:6},  // Класс СОУТ
     {wch:7},  // № РМ (пред.)
-    {wch:24}, // Гарантии и компенсации (списком)
-    {wch:11}, // Несч. случаи
-    {wch:16}, // Оборудование
-    {wch:13}, // Материалы
-    {wch:14}  // Служ. ТС
+    {wch:5},  // Доплаты
+    {wch:6},  // Доп. отпуск
+    {wch:7},  // Сокр. неделя
+    {wch:5},  // Молоко
+    {wch:5},  // Пенсия
+    {wch:5},  // Медосм.
+    {wch:10}, // Несч. случаи
+    {wch:13}, // Оборудование
+    {wch:10}, // Материалы
+    {wch:12}  // Служ. ТС
   ];
   // Стили на всю таблицу
   applyTableStyle(ws2, 1, wpRows.length - 1, 0, TOTAL_COLS_2 - 1);
